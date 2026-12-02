@@ -41,9 +41,14 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
     }
 
     fun paylas(not: Not, basarili: () -> Unit) = viewModelScope.launch {
+        val profil = _durum.value.kullanici
+        if (profil == null) {   // profil yokken bölümsüz not kaydedilmesin
+            _durum.update { it.copy(mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
+            return@launch
+        }
         _durum.update { it.copy(yukleniyor = true) }
         try {
-            repo.notPaylas(not.copy(bolumId = _durum.value.kullanici?.bolumId.orEmpty()))
+            repo.notPaylas(not.copy(bolumId = profil.bolumId))
             _durum.update { it.copy(yukleniyor = false, mesaj = "Not paylaşıldı") }
             yenile(); basarili()
         } catch (e: IllegalArgumentException) {
@@ -64,6 +69,8 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
                 val liste = repo.notlar(k.bolumId, k.altDonem)
                 val benim = repo.benimNotlarim()
                 _durum.update { it.copy(notlar = liste, benimNotlarim = benim) }
+            } else {
+                _durum.update { it.copy(mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
             }
         } catch (e: Exception) {
             _durum.update { it.copy(mesaj = "Notlar yüklenemedi, bağlantını kontrol et") }

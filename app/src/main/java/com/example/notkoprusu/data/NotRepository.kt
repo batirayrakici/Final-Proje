@@ -28,9 +28,12 @@ class NotRepository {
     }
 
     suspend fun kayitOl(eposta: String, sifre: String, bolumId: String, altDonem: String) {
-        client.auth.signUpWith(Email) { email = eposta.trim(); password = sifre }
+        // Hesap daha önce yarım kalmış olabilir (örn. e-posta onayı açıkken profil yazılamadı):
+        // kayıt hata verirse giriş denenir, profil yoksa şimdi yazılır.
+        try { client.auth.signUpWith(Email) { email = eposta.trim(); password = sifre } } catch (_: Exception) { }
+        if (uid == null) girisYap(eposta, sifre)
         val id = uid ?: error("Kayıt sonrası oturum açılamadı (e-posta onayı kapalı olmalı)")
-        client.from("profiller").insert(Kullanici(id, bolumId, altDonem))
+        if (kullaniciGetir() == null) client.from("profiller").insert(Kullanici(id, bolumId, altDonem))
     }
 
     suspend fun kullaniciGetir(): Kullanici? {
