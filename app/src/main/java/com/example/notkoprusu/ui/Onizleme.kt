@@ -31,6 +31,12 @@ fun OnizlemeGiris() = Cerceve {
     GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0.dp))
 }
 
+@Preview(name = "1b Kayit", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeKayit() = Cerceve {
+    GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0.dp), baslangicKayit = true)
+}
+
 @Preview(name = "2 Not listesi", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun OnizlemeListe() = Cerceve {

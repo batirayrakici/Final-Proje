@@ -1,10 +1,14 @@
 package com.example.notkoprusu.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -12,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,20 +29,67 @@ import com.example.notkoprusu.data.Not
 private val BOLUMLER = listOf("Bilgisayar Mühendisliği", "Elektrik-Elektronik Mühendisliği", "Makine Mühendisliği")
 private val DONEMLER = listOf("1. sınıf Güz", "1. sınıf Bahar", "2. sınıf Güz", "2. sınıf Bahar")
 
+// Figma tasarımındaki ek renkler
+private val AlanZemin = Color(0xFFFFF7D6)
+private val Kenar = Color(0xFFDDE1E6)
+private val Yesil = Color(0xFF2E7D32)
+private val YesilZemin = Color(0xFFE1F0E1)
+private val Mavi = Color(0xFF2F6DB5)
+private val KoyuSari = Color(0xFF3D3318)
+private val Sekil = RoundedCornerShape(14.dp)
+
+@Composable
+private fun alanRenkleri() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = AlanZemin, unfocusedContainerColor = AlanZemin,
+    focusedBorderColor = Lacivert, unfocusedBorderColor = Kenar
+)
+
+@Composable
+private fun Etiket(t: String) = Text(t, color = Gri, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+@Composable
+private fun Alan(
+    etiket: String, deger: String, yer: String, degisti: (String) -> Unit,
+    klavye: KeyboardType = KeyboardType.Text, sifre: Boolean = false
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Etiket(etiket)
+        OutlinedTextField(
+            deger, degisti, placeholder = { Text(yer, color = Gri) }, singleLine = true, shape = Sekil,
+            colors = alanRenkleri(), keyboardOptions = KeyboardOptions(keyboardType = klavye),
+            visualTransformation = if (sifre) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Secim(etiket: String, deger: String, secenekler: List<String>, secildi: (String) -> Unit) {
+private fun Secim(etiket: String, deger: String, yer: String, secenekler: List<String>, secildi: (String) -> Unit) {
     var acik by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = acik, onExpandedChange = { acik = it }) {
-        OutlinedTextField(
-            value = deger, onValueChange = {}, readOnly = true, label = { Text(etiket) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(acik) },
-            modifier = Modifier.menuAnchor().fillMaxWidth()
-        )
-        ExposedDropdownMenu(expanded = acik, onDismissRequest = { acik = false }) {
-            secenekler.forEach { s -> DropdownMenuItem(text = { Text(s) }, onClick = { secildi(s); acik = false }) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Etiket(etiket)
+        ExposedDropdownMenuBox(expanded = acik, onExpandedChange = { acik = it }) {
+            OutlinedTextField(
+                value = deger, onValueChange = {}, readOnly = true, shape = Sekil, colors = alanRenkleri(),
+                placeholder = { Text(yer, color = Gri) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(acik) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+            ExposedDropdownMenu(expanded = acik, onDismissRequest = { acik = false }) {
+                secenekler.forEach { s -> DropdownMenuItem(text = { Text(s) }, onClick = { secildi(s); acik = false }) }
+            }
         }
     }
+}
+
+@Composable
+private fun AnaButon(yazi: String, etkin: Boolean, tikla: () -> Unit) {
+    Button(
+        onClick = tikla, enabled = etkin, shape = Sekil,
+        colors = ButtonDefaults.buttonColors(containerColor = Vurgu, contentColor = KoyuSari),
+        modifier = Modifier.fillMaxWidth().height(52.dp)
+    ) { Text(yazi, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
 }
 
 @Composable
@@ -45,13 +97,14 @@ fun GirisEkrani(
     durum: UiDurum,
     giris: (String, String) -> Unit,
     kayit: (String, String, String, String) -> Unit,
-    pad: PaddingValues
+    pad: PaddingValues,
+    baslangicKayit: Boolean = false
 ) {
     var eposta by rememberSaveable { mutableStateOf("") }
     var sifre by rememberSaveable { mutableStateOf("") }
     var bolum by rememberSaveable { mutableStateOf("") }
     var altDonem by rememberSaveable { mutableStateOf("") }
-    var yeniHesap by rememberSaveable { mutableStateOf(false) }
+    var yeniHesap by rememberSaveable { mutableStateOf(baslangicKayit) }
 
     // Girdi doğrulaması: boşken buton kapalı
     val hazir = eposta.contains("@") && sifre.length >= 6 && (!yeniHesap || (bolum.isNotEmpty() && altDonem.isNotEmpty()))
@@ -60,63 +113,110 @@ fun GirisEkrani(
         Modifier.fillMaxSize().background(Zemin).padding(pad).padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("NotKöprüsü", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Lacivert)
-        Text("Üst sınıfların notları, alt sınıflara köprü.", color = Gri)
-        OutlinedTextField(eposta, { eposta = it }, label = { Text("E-posta") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(sifre, { sifre = it }, label = { Text("Şifre (en az 6 karakter)") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        if (yeniHesap) {
-            Secim("Bölüm", bolum, BOLUMLER) { bolum = it }
-            Secim("Alt dönem", altDonem, DONEMLER) { altDonem = it }
+        Spacer(Modifier.height(16.dp))
+        Box(Modifier.size(72.dp).background(Vurgu, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+            Text("N", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = KoyuSari)
         }
-        Button(
-            onClick = { if (yeniHesap) kayit(eposta, sifre, bolum, altDonem) else giris(eposta, sifre) },
-            enabled = hazir && !durum.yukleniyor, modifier = Modifier.fillMaxWidth()
-        ) { Text(if (yeniHesap) "Kayıt ol" else "Giriş yap") }
+        Text("NotKöprüsü", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+        Text("Doğru hocanın notuna ulaş.", color = Gri, fontSize = 17.sp)
+        Spacer(Modifier.height(8.dp))
+        Alan("Okul e-postası", eposta, "ad.soyad@okul.edu.tr", { eposta = it }, KeyboardType.Email)
+        Alan("Şifre", sifre, "En az 6 karakter", { sifre = it }, KeyboardType.Password, sifre = true)
+        if (yeniHesap) {
+            Secim("Bölüm", bolum, "Bölümünü seç", BOLUMLER) { bolum = it }
+            Secim("Alt dönem", altDonem, "Dönemini seç", DONEMLER) { altDonem = it }
+        }
+        Spacer(Modifier.height(6.dp))
+        AnaButon(if (yeniHesap) "Kayıt ol" else "Giriş yap", hazir && !durum.yukleniyor) {
+            if (yeniHesap) kayit(eposta, sifre, bolum, altDonem) else giris(eposta, sifre)
+        }
+        Text("Notlar yalnızca aynı bölümün ilgili alt dönemine açılır.", color = Gri, fontSize = 14.sp)
         TextButton(onClick = { yeniHesap = !yeniHesap }) {
             Text(if (yeniHesap) "Hesabım var" else "Hesap oluştur", color = Lacivert)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotlarEkrani(durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(pad)) {
-        TopAppBar(
-            title = { Text("Notlar") },
-            actions = { TextButton(onClick = benim) { Text("Paylaşımlarım") }; TextButton(onClick = cikis) { Text("Çıkış") } }
-        )
+    var secilen by rememberSaveable { mutableStateOf<String?>(null) }
+    val donemler = durum.notlar.map { it.donem }.distinct()
+    val liste = if (secilen == null) durum.notlar else durum.notlar.filter { it.donem == secilen }
+
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Notlar", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+            Row {
+                TextButton(onClick = benim) { Text("Paylaşımlarım", color = Lacivert) }
+                TextButton(onClick = cikis) { Text("Çıkış", color = Lacivert) }
+            }
+        }
+        if (donemler.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Cip("Tümü", secilen == null) { secilen = null }
+                donemler.forEach { d -> Cip(d, secilen == d) { secilen = d } }
+            }
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (durum.notlar.isEmpty()) {
+            if (liste.isEmpty()) {
                 // Boş durum: çökme yok, anlamlı mesaj
                 Text("Henüz senin dönemine paylaşılmış not yok.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
-            } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(durum.notlar, key = { it.id }) { NotKarti(it) }
+            } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(liste, key = { it.id }) { NotKarti(it) }
             }
             ExtendedFloatingActionButton(
-                onClick = paylas, containerColor = Vurgu, contentColor = Lacivert,
+                onClick = paylas, containerColor = Vurgu, contentColor = KoyuSari,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            ) { Text("+ Paylaş") }
+            ) { Text("+ Paylaş", fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Cip(yazi: String, secili: Boolean, tikla: () -> Unit) {
+    FilterChip(
+        selected = secili, onClick = tikla, label = { Text(yazi) }, shape = RoundedCornerShape(50),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Color.White, labelColor = Lacivert,
+            selectedContainerColor = Mavi, selectedLabelColor = Color.White
+        ),
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = secili, borderColor = Kenar, selectedBorderColor = Mavi)
+    )
+}
+
+@Composable
+private fun Rozet(yazi: String) {
+    Box(
+        Modifier.background(YesilZemin, RoundedCornerShape(50)).border(1.dp, Yesil.copy(alpha = 0.5f), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) { Text(yazi, color = Yesil, fontSize = 13.sp, fontWeight = FontWeight.Medium) }
 }
 
 @Composable
 private fun NotKarti(n: Not, sil: (() -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(n.baslik, fontWeight = FontWeight.Bold)
-            Text("${n.dersAdi} · ${n.hocaAdi} · ${n.donem}", color = Gri, fontSize = 13.sp)
+    Card(
+        Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Kenar)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(n.baslik, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Lacivert)
+                Text("${n.dersAdi} · ${n.hocaAdi} · ${n.donem}", color = Gri, fontSize = 13.sp)
+                Text("${n.sayfaSayisi} sayfa", color = Gri, fontSize = 13.sp)
+                if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Color(0xFFB3261E)) }
+            }
+            Spacer(Modifier.width(8.dp))
             // Harf notu öğrencinin kendi beyanıdır; kullanıcıya açıkça söylenir
-            Text("Harf notu: ${n.harfNotu} (paylaşanın beyanı) · ${n.sayfaSayisi} sayfa", fontSize = 13.sp)
-            if (sil != null) TextButton(onClick = sil) { Text("Sil") }
+            Rozet("${n.harfNotu} (beyan)")
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not) -> Unit, geri: () -> Unit) {
     var ders by rememberSaveable { mutableStateOf("") }
@@ -127,35 +227,32 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not) -> Unit, geri
     var sayfa by rememberSaveable { mutableStateOf("") }
     var hedef by rememberSaveable { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize().padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onClick = geri) { Text("← Geri") }
-        Text("Not paylaş", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        OutlinedTextField(ders, { ders = it }, label = { Text("Ders adı") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(hoca, { hoca = it }, label = { Text("Hoca") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(donem, { donem = it }, label = { Text("Dönem (örn. 2025 Güz)") }, modifier = Modifier.fillMaxWidth())
-        Secim("Aldığın harf notu (beyan)", harf, Dogrulama.HARFLER) { harf = it }
-        OutlinedTextField(baslik, { baslik = it.take(Dogrulama.MAX_BASLIK) }, label = { Text("Başlık") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(sayfa, { sayfa = it.filter(Char::isDigit).take(2) }, label = { Text("Sayfa sayısı (en çok 30)") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-        Secim("Hangi alt dönem görsün?", hedef, listOf("1. sınıf Güz", "1. sınıf Bahar", "2. sınıf Güz", "2. sınıf Bahar")) { hedef = it }
-        Button(
-            onClick = {
-                gonder(Not(dersAdi = ders.trim(), hocaAdi = hoca.trim(), donem = donem.trim(), harfNotu = harf,
-                    baslik = baslik.trim(), sayfaSayisi = sayfa.toIntOrNull() ?: 0, hedefAltDonem = hedef))
-            },
-            enabled = !durum.yukleniyor && hedef.isNotEmpty(), modifier = Modifier.fillMaxWidth()
-        ) { Text(if (durum.yukleniyor) "Gönderiliyor…" else "Paylaş") }
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+        Text("Notu paylaş", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+        Alan("Ders *", ders, "Ders adı", { ders = it })
+        Alan("Hoca *", hoca, "Hoca adı", { hoca = it })
+        Alan("Dönem *", donem, "Örn. 2025 Güz", { donem = it })
+        Secim("Aldığın harf notu (beyan) *", harf, "Seç", Dogrulama.HARFLER) { harf = it }
+        Alan("Başlık *", baslik, "Kısa başlık", { baslik = it.take(Dogrulama.MAX_BASLIK) })
+        Alan("Sayfa sayısı *", sayfa, "En çok 30", { sayfa = it.filter(Char::isDigit).take(2) }, KeyboardType.Number)
+        Secim("Hangi alt dönem görsün? *", hedef, "Seç", DONEMLER) { hedef = it }
+        AnaButon(if (durum.yukleniyor) "Gönderiliyor…" else "Paylaş", !durum.yukleniyor && hedef.isNotEmpty()) {
+            gonder(Not(dersAdi = ders.trim(), hocaAdi = hoca.trim(), donem = donem.trim(), harfNotu = harf,
+                baslik = baslik.trim(), sayfaSayisi = sayfa.toIntOrNull() ?: 0, hedefAltDonem = hedef))
+        }
+        Text("* işaretli alanlar zorunludur.", color = Gri, fontSize = 13.sp)
     }
 }
 
 @Composable
 fun BenimNotlarimEkrani(durum: UiDurum, pad: PaddingValues, sil: (String) -> Unit, geri: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(pad).padding(16.dp)) {
-        TextButton(onClick = geri) { Text("← Geri") }
-        Text("Paylaşımlarım", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(16.dp)) {
+        TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+        Text("Paylaşımlarım", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
         if (durum.benimNotlarim.isEmpty()) Text("Henüz not paylaşmadın.", color = Gri, modifier = Modifier.padding(top = 16.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
             items(durum.benimNotlarim, key = { it.id }) { n -> NotKarti(n) { sil(n.id) } }
         }
     }
