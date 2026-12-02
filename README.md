@@ -17,7 +17,7 @@ Aynı bölümdeki alt sınıf öğrencileri ve notunu bırakmak isteyen üst sı
 
 ## Durum (Hafta 2)
 - Figma ekran akışı (6 ekran): https://www.figma.com/design/Gb0CQYf8ovHvzMUQ5ed07M
-- Mimari: Kotlin + Jetpack Compose → ViewModel → Repository → Room (yerel) / Firebase (uzak). Ayrıntı: `docs/mimari-diyagram.png`, `docs/veri-modeli.md`
+- Mimari: Kotlin + Jetpack Compose → ViewModel → Repository → Supabase (Auth + Postgres + RLS); yerel Room katmanı kişisel kısıta göre eklenecek. Ayrıntı: `docs/mimari-diyagram.png`, `docs/veri-modeli.md`
 - Açılış ekranı: `MainActivity.kt` içinde Compose taslağı; Android Studio'da çalıştırılıp doğrulanacak.
 - Kişisel kısıt: henüz atanmadı.
 

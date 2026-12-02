@@ -1,3 +1,4 @@
-# Firestore, Not sınıfını alan adlarıyla (reflection) doldurur; R8 adları değiştirmesin
--keep class com.example.notkoprusu.data.Not { *; }
--keep class com.example.notkoprusu.data.Kullanici { *; }
+# kotlinx.serialization ile işaretli model sınıfları R8 tarafından değiştirilmesin
+-keep class com.example.notkoprusu.data.** { *; }
+-keepattributes *Annotation*, InnerClasses
+-dontwarn org.slf4j.**

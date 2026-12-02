@@ -1,74 +1,71 @@
 package com.example.notkoprusu.data
 
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.tasks.await
+import com.example.notkoprusu.BuildConfig
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
 
-/** Hafta 2 mimarisindeki Repository katmanı: ViewModel Firebase'i doğrudan bilmez. */
-class NotRepository(
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
-) {
-    val uid: String? get() = auth.currentUser?.uid
+/** Hafta 2 mimarisindeki Repository katmanı: ViewModel Supabase'i doğrudan bilmez. */
+class NotRepository {
+    private val client = createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
+        install(Auth)
+        install(Postgrest)
+    }
+
+    val uid: String? get() = client.auth.currentUserOrNull()?.id
+
+    suspend fun oturumuYukle(): Boolean {
+        client.auth.awaitInitialization()
+        return client.auth.currentUserOrNull() != null
+    }
 
     suspend fun girisYap(eposta: String, sifre: String) {
-        auth.signInWithEmailAndPassword(eposta.trim(), sifre).await()
+        client.auth.signInWith(Email) { email = eposta.trim(); password = sifre }
     }
 
     suspend fun kayitOl(eposta: String, sifre: String, bolumId: String, altDonem: String) {
-        val sonuc = auth.createUserWithEmailAndPassword(eposta.trim(), sifre).await()
-        val id = sonuc.user?.uid ?: error("Kullanıcı oluşturulamadı")
-        db.collection("users").document(id).set(Kullanici(bolumId, altDonem)).await()
+        client.auth.signUpWith(Email) { email = eposta.trim(); password = sifre }
+        val id = uid ?: error("Kayıt sonrası oturum açılamadı (e-posta onayı kapalı olmalı)")
+        client.from("profiller").insert(Kullanici(id, bolumId, altDonem))
     }
 
     suspend fun kullaniciGetir(): Kullanici? {
         val id = uid ?: return null
-        return db.collection("users").document(id).get().await().toObject(Kullanici::class.java)
+        return client.from("profiller").select { filter { eq("id", id) } }.decodeSingleOrNull<Kullanici>()
     }
 
-    fun cikis() = auth.signOut()
+    suspend fun cikis() = client.auth.signOut()
 
-    /** Aynı bölümün, kullanıcının alt dönemini hedefleyen notları; en yeni üstte */
-    fun notlar(bolumId: String, altDonem: String): Flow<Result<List<Not>>> = callbackFlow {
-        val kayit = db.collection("notes")
-            .whereEqualTo("bolumId", bolumId)
-            .whereEqualTo("hedefAltDonem", altDonem)
-            .orderBy("olusturmaZamani", Query.Direction.DESCENDING)
-            .addSnapshotListener { snap, hata ->
-                if (hata != null) trySend(Result.failure(hata))
-                else trySend(Result.success(snap?.documents?.mapNotNull { d ->
-                    d.toObject(Not::class.java)?.copy(id = d.id)
-                } ?: emptyList()))
-            }
-        awaitClose { kayit.remove() }
+    /** Aynı bölümün, kullanıcının alt dönemini hedefleyen notları; en yeni üstte (RLS de aynı kuralı uygular) */
+    suspend fun notlar(bolumId: String, altDonem: String): List<Not> =
+        client.from("notlar").select {
+            filter { eq("bolum_id", bolumId); eq("hedef_alt_donem", altDonem) }
+            order("olusturma_zamani", Order.DESCENDING)
+        }.decodeList<Not>()
+
+    suspend fun benimNotlarim(): List<Not> {
+        val id = uid ?: return emptyList()
+        return client.from("notlar").select {
+            filter { eq("owner_id", id) }
+            order("olusturma_zamani", Order.DESCENDING)
+        }.decodeList<Not>()
     }
 
     suspend fun notPaylas(not: Not) {
         val id = uid ?: error("Giriş yapılmamış")
         val hata = Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.harfNotu, not.baslik, not.sayfaSayisi)
         require(hata == null) { hata ?: "" }
-        db.collection("notes").add(
-            not.copy(ownerUid = id, harfNotuBeyan = true, olusturmaZamani = Timestamp.now())
-        ).await()
+        client.from("notlar").insert(
+            YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, not.donem, not.harfNotu,
+                true, not.baslik, not.sayfaSayisi, not.hedefAltDonem, not.anonim)
+        )
     }
 
-    fun benimNotlarim(): Flow<Result<List<Not>>> = callbackFlow {
-        val id = uid
-        if (id == null) { trySend(Result.success(emptyList())); close(); return@callbackFlow }
-        val kayit = db.collection("notes").whereEqualTo("ownerUid", id)
-            .addSnapshotListener { snap, hata ->
-                if (hata != null) trySend(Result.failure(hata))
-                else trySend(Result.success(snap?.documents?.mapNotNull { d ->
-                    d.toObject(Not::class.java)?.copy(id = d.id)
-                } ?: emptyList()))
-            }
-        awaitClose { kayit.remove() }
+    suspend fun notSil(noteId: String) {
+        client.from("notlar").delete { filter { eq("id", noteId) } }
     }
-
-    suspend fun notSil(noteId: String) { db.collection("notes").document(noteId).delete().await() }
 }

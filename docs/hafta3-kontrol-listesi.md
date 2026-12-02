@@ -2,12 +2,15 @@
 
 Her kutuyu işaretlerken ilgili ekran görüntüsünü al; rapora gerekecek.
 
-## A. Firebase kurulumu (kodu çalıştırmadan önce)
-- [ ] Firebase Console → proje oluştur → Android uygulaması ekle (paket adı = `applicationId`)
-- [ ] `google-services.json` dosyasını `app/` içine koy
-- [ ] Authentication → Sign-in method → E-posta/Şifre'yi aç
-- [ ] Firestore Database oluştur; `firestore.rules` içeriğini Rules sekmesine yapıştır, yayınla
-- [ ] İlk çalıştırmada Logcat'te "index required" hatası çıkarsa hatadaki bağlantıya tıkla ve indeksi oluştur (bölümId + hedefAltDonem + olusturmaZamani)
+## A. Supabase kurulumu (kodu çalıştırmadan önce) — ücretsiz plan yeterli
+- [ ] supabase.com → New project (kart gerekmez); bölge olarak Frankfurt seç
+- [ ] SQL Editor → `supabase/schema.sql` içeriğini yapıştır → Run (tablolar ve RLS kuralları oluşur)
+- [ ] Authentication → Providers → Email açık; **"Confirm email" kapalı** olmalı (yoksa kayıttan sonra oturum açılmaz)
+- [ ] Project Settings → API: `Project URL` ve `anon public` anahtarını kopyala
+- [ ] Proje kökündeki `local.properties` dosyasına (Git'e girmez) iki satır ekle:
+      SUPABASE_URL=https://xxxx.supabase.co
+      SUPABASE_ANON_KEY=eyJ...
+- [ ] `service_role` anahtarını ASLA uygulamaya veya Git'e koyma (yalnızca `anon`)
 
 ## B. Çalıştır ve kanıt topla
 - [ ] Android Studio'da aç, emülatörde veya telefonda çalıştır
@@ -26,7 +29,7 @@ Her kutuyu işaretlerken ilgili ekran görüntüsünü al; rapora gerekecek.
 - [ ] Proje köküne `keystore.properties` konuldu (Git'e girmez, `.gitignore`'da):
       storeFile=..., storePassword=..., keyAlias=..., keyPassword=...
 - [ ] Release AAB üretildi; release APK de üretilip gerçek telefona kuruldu, çökmeden açıldı
-- [ ] Release'de çökme olursa: R8 için `proguard-rules.pro`'yu kontrol et (Firestore model sınıfları korunuyor)
+- [ ] Release'de çökme olursa: R8 için `proguard-rules.pro`'yu kontrol et (Supabase model sınıfları korunuyor)
 
 ## E. Play Console
 - [ ] Hesabı kimin açtığı hocayla netleştirildi: ____________

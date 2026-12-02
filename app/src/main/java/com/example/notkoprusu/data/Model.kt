@@ -1,28 +1,48 @@
 package com.example.notkoprusu.data
 
-import com.google.firebase.Timestamp
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
-/** users/{uid} — yalnızca kullanıcının kendisi okur/yazar */
+/** profiller tablosu — yalnızca kullanıcının kendisi okur/yazar (RLS) */
+@Serializable
 data class Kullanici(
-    val bolumId: String = "",
-    val altDonem: String = ""
+    val id: String = "",
+    @SerialName("bolum_id") val bolumId: String = "",
+    @SerialName("alt_donem") val altDonem: String = ""
 )
 
-/** notes/{noteId} — paylaşan adı tutulmaz; ownerUid yalnızca silme yetkisi içindir */
+/** notlar tablosundan okunan satır. Paylaşan adı tutulmaz; owner_id yalnızca silme yetkisi içindir. */
+@Serializable
 data class Not(
     val id: String = "",
-    val ownerUid: String = "",
-    val bolumId: String = "",
-    val dersAdi: String = "",
-    val hocaAdi: String = "",
+    @SerialName("owner_id") val ownerUid: String = "",
+    @SerialName("bolum_id") val bolumId: String = "",
+    @SerialName("ders_adi") val dersAdi: String = "",
+    @SerialName("hoca_adi") val hocaAdi: String = "",
     val donem: String = "",
-    val harfNotu: String = "",
-    val harfNotuBeyan: Boolean = true,   // not, öğrencinin kendi beyanıdır
+    @SerialName("harf_notu") val harfNotu: String = "",
+    @SerialName("harf_notu_beyan") val harfNotuBeyan: Boolean = true,
     val baslik: String = "",
-    val sayfaSayisi: Int = 0,            // en çok 30
-    val hedefAltDonem: String = "",
+    @SerialName("sayfa_sayisi") val sayfaSayisi: Int = 0,
+    @SerialName("hedef_alt_donem") val hedefAltDonem: String = "",
     val anonim: Boolean = true,
-    val olusturmaZamani: Timestamp? = null
+    @SerialName("olusturma_zamani") val olusturmaZamani: String? = null
+)
+
+/** Eklerken id ve zaman sunucuda üretilir; bu yüzden ayrı sınıf */
+@Serializable
+data class YeniNot(
+    @SerialName("owner_id") val ownerUid: String,
+    @SerialName("bolum_id") val bolumId: String,
+    @SerialName("ders_adi") val dersAdi: String,
+    @SerialName("hoca_adi") val hocaAdi: String,
+    val donem: String,
+    @SerialName("harf_notu") val harfNotu: String,
+    @SerialName("harf_notu_beyan") val harfNotuBeyan: Boolean = true,
+    val baslik: String,
+    @SerialName("sayfa_sayisi") val sayfaSayisi: Int,
+    @SerialName("hedef_alt_donem") val hedefAltDonem: String,
+    val anonim: Boolean = true
 )
 
 object Dogrulama {

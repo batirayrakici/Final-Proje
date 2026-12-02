@@ -2,14 +2,12 @@
 
 | Koleksiyon / tablo | Alanlar | Kim erişir |
 |---|---|---|
-| users (Firestore) | uid, bolumId, altDonem, anonimVarsayilan | Yalnızca kendisi |
-| courses | courseId, kod, ad, bolumId | Aynı bölümün giriş yapmış kullanıcıları okur; yazma yok |
-| offerings (ders kartı) | offeringId, courseId, hocaAdi, donem | Aynı bölüm okur |
-| notes | noteId, offeringId, ownerUid, bolumId, harfNotu, harfNotuBeyan=true, baslik, dosyaYolu, sayfaSayisi (<=30), hedefAltDonem, anonim, olusturmaZamani | Okuma: aynı bölüm + hedefAltDonem; yazma/silme: sahibi |
-| Storage: notes/{noteId}.pdf | PDF | Notun okunma kuralıyla aynı |
-| Room: CachedNote, CachedOffering, DraftNote | son bakılan kartlar, ders-hoca-dönem listesi, yarım paylaşım taslağı | Yalnızca cihazda |
+| profiller (Postgres) | id (auth uid), bolum_id, alt_donem | Yalnızca kendisi (RLS) |
+| notlar | id, owner_id, bolum_id, ders_adi, hoca_adi, donem, harf_notu, harf_notu_beyan=true, baslik, sayfa_sayisi (1-30), hedef_alt_donem, anonim, olusturma_zamani | Okuma: sahibi veya aynı bölüm + hedef alt dönem; ekleme/silme: sahibi; güncelleme kapalı |
+| Storage (Hafta 4): notlar-pdf bucket | PDF dosyaları | Notun okunma kuralıyla aynı |
+| Room (kısıta göre): CachedNote, DraftNote | son bakılan notlar, yarım paylaşım taslağı | Yalnızca cihazda |
 
-Paylaşan adı `notes` belgesinde tutulmaz; `ownerUid` yalnızca silme yetkisi içindir.
+Paylaşan adı `notlar` satırında tutulmaz; `owner_id` yalnızca silme yetkisi içindir.
 
-## Mimari seçimi: Firebase + Room
-Firebase paylaşımı ve girişi hazır çözer; kendi REST sunucusu 6 haftaya sığmaz; yalnızca Room kullanıcılar arası paylaşımı çözmez ama offline/taslak için yerel katman olarak kullanılır.
+## Mimari seçimi: Supabase (Hafta 3'te Firebase'den geçildi)
+Hafta 2'de Firebase seçilmişti. Hafta 3'te ücretli plan/kart gereksinimi (özellikle PDF depolama) nedeniyle Supabase'e geçildi: giriş, Postgres veritabanı, satır düzeyi güvenlik (RLS) ve depolama ücretsiz planda var. Kendi REST sunucusu 6 haftaya sığmaz; yalnızca yerel Room kullanıcılar arası paylaşımı çözmez, offline/taslak için yerel katman olarak kalır.
