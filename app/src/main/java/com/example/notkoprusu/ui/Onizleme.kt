@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.example.notkoprusu.UiDurum
 import com.example.notkoprusu.data.Kullanici
 import com.example.notkoprusu.data.Not
@@ -27,31 +28,31 @@ private fun Cerceve(icerik: @Composable () -> Unit) = MaterialTheme { icerik() }
 @Preview(name = "1 Giris", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun OnizlemeGiris() = Cerceve {
-    GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0))
+    GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0.dp))
 }
 
 @Preview(name = "2 Not listesi", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun OnizlemeListe() = Cerceve {
     NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, notlar = ornekNotlar),
-        PaddingValues(0), {}, {}, {})
+        PaddingValues(0.dp), {}, {}, {})
 }
 
 @Preview(name = "3 Bos liste", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun OnizlemeBos() = Cerceve {
-    NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0), {}, {}, {})
+    NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0.dp), {}, {}, {})
 }
 
 @Preview(name = "4 Not paylas", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun OnizlemePaylas() = Cerceve {
-    PaylasEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0), {}, {})
+    PaylasEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0.dp), {}, {})
 }
 
 @Preview(name = "5 Notlarim", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 fun OnizlemeBenim() = Cerceve {
     BenimNotlarimEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, benimNotlarim = ornekNotlar.take(1)),
-        PaddingValues(0), {}, {})
+        PaddingValues(0.dp), {}, {})
 }
