@@ -24,7 +24,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.notkoprusu" // Play'de alınmışsa değiştir (örn. com.batiray.notkoprusu)
+        applicationId = "com.batirayrakici.notkoprusu" // namespace (kod paketi) aynı kaldı; yalnızca Play paket adı değişti
         minSdk = 24
         targetSdk = 34
         versionCode = 1   // Her yeni yüklemede artır
@@ -46,7 +46,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            isMinifyEnabled = false // İlk yükleme için kapalı: R8 küçültmesi Supabase/Ktor serileştirmesini bozabilir, cihazda denenmeden açılmaz
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
