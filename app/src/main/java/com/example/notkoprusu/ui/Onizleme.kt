@@ -1,0 +1,57 @@
+package com.example.notkoprusu.ui
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.notkoprusu.UiDurum
+import com.example.notkoprusu.data.Kullanici
+import com.example.notkoprusu.data.Not
+
+// Yalnızca Android Studio "Compose Preview" içindir; uygulamayı etkilemez.
+// Buradaki notlar ÖRNEK VERİDİR (gerçek kullanıcı verisi değil).
+private val ornekKullanici = Kullanici(id = "u1", bolumId = "Bilgisayar Mühendisliği", altDonem = "2")
+
+private val ornekNotlar = listOf(
+    Not(id = "1", ownerUid = "u1", bolumId = "Bilgisayar Mühendisliği", dersAdi = "Veri Yapıları",
+        hocaAdi = "Örnek Hoca", donem = "2024 Güz", harfNotu = "AA", baslik = "Vize özeti",
+        sayfaSayisi = 12, hedefAltDonem = "2"),
+    Not(id = "2", ownerUid = "u2", bolumId = "Bilgisayar Mühendisliği", dersAdi = "Nesne Yönelimli Programlama",
+        hocaAdi = "Örnek Hoca 2", donem = "2024 Bahar", harfNotu = "BA", baslik = "Final soruları ve çözümler",
+        sayfaSayisi = 20, hedefAltDonem = "2")
+)
+
+@Composable
+private fun Cerceve(icerik: @Composable () -> Unit) = MaterialTheme { icerik() }
+
+@Preview(name = "1 Giris", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeGiris() = Cerceve {
+    GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0))
+}
+
+@Preview(name = "2 Not listesi", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeListe() = Cerceve {
+    NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, notlar = ornekNotlar),
+        PaddingValues(0), {}, {}, {})
+}
+
+@Preview(name = "3 Bos liste", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeBos() = Cerceve {
+    NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0), {}, {}, {})
+}
+
+@Preview(name = "4 Not paylas", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemePaylas() = Cerceve {
+    PaylasEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0), {}, {})
+}
+
+@Preview(name = "5 Notlarim", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeBenim() = Cerceve {
+    BenimNotlarimEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, benimNotlarim = ornekNotlar.take(1)),
+        PaddingValues(0), {}, {})
+}
