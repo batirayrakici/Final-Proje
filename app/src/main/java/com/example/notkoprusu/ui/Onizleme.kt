@@ -31,7 +31,7 @@ fun OnizlemeGiris() = Cerceve {
     GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0.dp))
 }
 
-@Preview(name = "1b Kayit", showBackground = true, widthDp = 360, heightDp = 740)
+@Preview(name = "1b Kayit", showBackground = true, widthDp = 360, heightDp = 820)
 @Composable
 fun OnizlemeKayit() = Cerceve {
     GirisEkrani(UiDurum(), { _, _ -> }, { _, _, _, _ -> }, PaddingValues(0.dp), baslangicKayit = true)
@@ -50,7 +50,7 @@ fun OnizlemeBos() = Cerceve {
     NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0.dp), {}, {}, {})
 }
 
-@Preview(name = "4 Not paylas", showBackground = true, widthDp = 360, heightDp = 740)
+@Preview(name = "4 Not paylas", showBackground = true, widthDp = 360, heightDp = 880)
 @Composable
 fun OnizlemePaylas() = Cerceve {
     PaylasEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0.dp), {}, {})
