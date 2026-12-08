@@ -21,14 +21,14 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.example.notkoprusu"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.batirayrakici.notkoprusu" // namespace (kod paketi) aynı kaldı; yalnızca Play paket adı değişti
         minSdk = 24
-        targetSdk = 34
-        versionCode = 1   // Her yeni yüklemede artır
-        versionName = "0.3.0"
+        targetSdk = 36
+        versionCode = 2   // Her yeni yüklemede artır
+        versionName = "0.3.1"
         buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProps.getProperty("SUPABASE_ANON_KEY", "")}\"")
     }
