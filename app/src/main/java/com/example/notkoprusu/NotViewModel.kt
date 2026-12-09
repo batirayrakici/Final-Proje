@@ -3,6 +3,9 @@ package com.example.notkoprusu
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.notkoprusu.data.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -12,7 +15,12 @@ data class UiDurum(
     val notlar: List<Not> = emptyList(),
     val benimNotlarim: List<Not> = emptyList(),
     val yukleniyor: Boolean = false,
-    val mesaj: String? = null          // anlamlı hata/bilgi mesajı (Snackbar)
+    val listeYukleniyor: Boolean = false,
+    /** Liste çekilemediyse ekranda kalıcı gösterilir (boş liste ile karışmasın diye) */
+    val listeHatasi: String? = null,
+    /** Liste en az bir kez başarıyla geldi mi? Gelmediyse "henüz not yok" denmez */
+    val listeGeldi: Boolean = false,
+    val mesaj: String? = null          // kısa bilgi/hata mesajı (Snackbar)
 )
 
 class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewModel() {
@@ -21,7 +29,9 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
 
     init {
         viewModelScope.launch {
-            if (repo.oturumuYukle()) { _durum.update { it.copy(girisYapildi = true) }; yenile() }
+            // Ağ yokken oturum yüklenemezse uygulama çökmesin, giriş ekranı açılsın
+            val oturumVar = try { repo.oturumuYukle() } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+            if (oturumVar) { _durum.update { it.copy(girisYapildi = true) }; yenile() }
         }
     }
 
@@ -36,7 +46,7 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
     }
 
     fun cikis() = viewModelScope.launch {
-        try { repo.cikis() } catch (_: Exception) { }
+        try { repo.cikis() } catch (e: CancellationException) { throw e } catch (_: Exception) { }
         _durum.value = UiDurum()
     }
 
@@ -51,35 +61,47 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
             repo.notPaylas(not.copy(bolumId = profil.bolumId))
             _durum.update { it.copy(yukleniyor = false, mesaj = "Not paylaşıldı") }
             yenile(); basarili()
-        } catch (e: IllegalArgumentException) {
-            _durum.update { it.copy(yukleniyor = false, mesaj = e.message) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            _durum.update { it.copy(yukleniyor = false, mesaj = "Paylaşılamadı, bağlantını kontrol et") }
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Paylaşılamadı")) }
         }
     }
 
     fun sil(noteId: String) = islem("Silinemedi") { repo.notSil(noteId); yenile() }
 
-    /** Listeleri sunucudan çeker; ağ hatasında çökmez, mesaj gösterir */
+    /**
+     * Listeleri sunucudan çeker. Profil oturum boyunca değişmediği için bir kez çekilir;
+     * iki liste aynı anda (paralel) istenir. Ağ hatasında eski liste ekranda kalır,
+     * üstte kalıcı hata ve "Tekrar dene" gösterilir.
+     */
     fun yenile() = viewModelScope.launch {
+        _durum.update { it.copy(listeYukleniyor = true) }
         try {
-            val k = repo.kullaniciGetir()
-            _durum.update { it.copy(kullanici = k) }
-            if (k != null) {
-                val liste = repo.notlar(k.bolumId, k.altDonem)
-                val benim = repo.benimNotlarim()
-                _durum.update { it.copy(notlar = liste, benimNotlarim = benim) }
-            } else {
-                _durum.update { it.copy(mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
+            val k = _durum.value.kullanici ?: repo.kullaniciGetir()
+            if (k == null) {
+                _durum.update { it.copy(listeYukleniyor = false,
+                    mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
+                return@launch
             }
+            val (liste, benim) = coroutineScope {
+                val a = async { repo.notlar(k.bolumId, k.altDonem) }
+                val b = async { repo.benimNotlarim() }
+                a.await() to b.await()
+            }
+            _durum.update { it.copy(kullanici = k, notlar = liste, benimNotlarim = benim,
+                listeYukleniyor = false, listeHatasi = null, listeGeldi = true) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            _durum.update { it.copy(mesaj = "Notlar yüklenemedi, bağlantını kontrol et") }
+            _durum.update { it.copy(listeYukleniyor = false, listeHatasi = HataMesaji.cevir(e, "Notlar yüklenemedi")) }
         }
     }
 
     private fun islem(hataMesaji: String, blok: suspend () -> Unit) = viewModelScope.launch {
         _durum.update { it.copy(yukleniyor = true) }
         try { blok(); _durum.update { it.copy(yukleniyor = false) } }
-        catch (e: Exception) { _durum.update { it.copy(yukleniyor = false, mesaj = hataMesaji) } }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, hataMesaji)) } }
     }
 }
