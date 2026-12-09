@@ -8,7 +8,7 @@ import java.util.Locale
  * her tuş vuruşunda Supabase'e yeni sorgu gönderilmez.
  */
 object NotArama {
-    private val TR = Locale("tr", "TR")
+    private val TR: Locale = Locale.forLanguageTag("tr-TR")
 
     /** Türkçe büyük/küçük harf (İ/i, I/ı) farkını ortadan kaldırır */
     fun normallestir(s: String): String = s.trim().lowercase(TR)
