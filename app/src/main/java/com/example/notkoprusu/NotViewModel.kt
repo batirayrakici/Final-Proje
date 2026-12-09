@@ -51,13 +51,21 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
     }
 
     fun paylas(not: Not, basarili: () -> Unit) = viewModelScope.launch {
-        val profil = _durum.value.kullanici
-        if (profil == null) {   // profil yokken bölümsüz not kaydedilmesin
-            _durum.update { it.copy(mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
+        // 1) Biçim hataları ağa gitmeden, anında söylenir (internet yokken de)
+        Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.donem, not.harfNotu, not.baslik, not.sayfaSayisi)?.let { hata ->
+            _durum.update { it.copy(mesaj = hata) }
             return@launch
         }
         _durum.update { it.copy(yukleniyor = true) }
         try {
+            // 2) Profil açılışta ağ yüzünden gelmemiş olabilir: şimdi tekrar dene.
+            //    Önceden "Profil bilgin eksik, yeniden kayıt ol" deniyordu; asıl sebep internetti.
+            val profil = _durum.value.kullanici ?: repo.kullaniciGetir()?.also { k -> _durum.update { it.copy(kullanici = k) } }
+            if (profil == null) {   // profil gerçekten yoksa bölümsüz not kaydedilmesin
+                _durum.update { it.copy(yukleniyor = false,
+                    mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
+                return@launch
+            }
             repo.notPaylas(not.copy(bolumId = profil.bolumId))
             _durum.update { it.copy(yukleniyor = false, mesaj = "Not paylaşıldı") }
             yenile(); basarili()
