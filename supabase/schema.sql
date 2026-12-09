@@ -36,6 +36,6 @@ create policy "not okuma" on public.notlar for select using (
   or exists (select 1 from public.profiller p
              where p.id = auth.uid() and p.bolum_id = notlar.bolum_id and p.alt_donem = notlar.hedef_alt_donem)
 );
-create policy "not ekleme" on public.notlar for insert with check (owner_id = auth.uid());
+create policy "not ekleme" on public.notlar for insert with check (owner_id = auth.uid());  -- Hafta 4: bölüm kontrolü eklendi, bkz. migrations/20261209_hafta4_not_ekleme_guvenligi.sql
 create policy "not silme" on public.notlar for delete using (owner_id = auth.uid());
 -- update politikası yok: güncelleme kapalı

@@ -49,11 +49,18 @@ object Dogrulama {
     val HARFLER = listOf("AA", "BA", "BB", "CB", "CC", "DC", "DD", "FF")
     const val MAX_SAYFA = 30
     const val MAX_BASLIK = 80
+    const val MAX_ALAN = 60
+    /** "2025 Güz", "2026 bahar" gibi: 4 haneli yıl + Güz/Bahar/Yaz */
+    private val DONEM_DESENI = Regex("^(19|20)\\d{2}\\s+(güz|bahar|yaz)$", RegexOption.IGNORE_CASE)
 
     /** Geçersizse kullanıcıya gösterilecek mesajı, geçerliyse null döner */
-    fun notHatasi(dersAdi: String, hocaAdi: String, harf: String, baslik: String, sayfa: Int): String? = when {
+    fun notHatasi(dersAdi: String, hocaAdi: String, donem: String, harf: String, baslik: String, sayfa: Int): String? = when {
         dersAdi.isBlank() -> "Ders adı boş olamaz"
+        dersAdi.length > MAX_ALAN -> "Ders adı en çok $MAX_ALAN karakter olabilir"
         hocaAdi.isBlank() -> "Hoca adı boş olamaz"
+        hocaAdi.length > MAX_ALAN -> "Hoca adı en çok $MAX_ALAN karakter olabilir"
+        donem.isBlank() -> "Dönem boş olamaz"
+        !DONEM_DESENI.matches(donem.trim()) -> "Dönemi \"2025 Güz\" biçiminde yaz"
         harf !in HARFLER -> "Harf notu listeden seçilmeli"
         baslik.isBlank() -> "Başlık boş olamaz"
         baslik.length > MAX_BASLIK -> "Başlık en çok $MAX_BASLIK karakter olabilir"

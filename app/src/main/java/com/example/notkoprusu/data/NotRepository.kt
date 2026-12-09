@@ -60,7 +60,7 @@ class NotRepository {
 
     suspend fun notPaylas(not: Not) {
         val id = uid ?: error("Giriş yapılmamış")
-        val hata = Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.harfNotu, not.baslik, not.sayfaSayisi)
+        val hata = Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.donem, not.harfNotu, not.baslik, not.sayfaSayisi)
         require(hata == null) { hata ?: "" }
         client.from("notlar").insert(
             YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, not.donem, not.harfNotu,
