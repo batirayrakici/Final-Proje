@@ -8,13 +8,21 @@ import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.Storage
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
+import java.util.UUID
 
 /** Hafta 2 mimarisindeki Repository katmanı: ViewModel Supabase'i doğrudan bilmez. */
 class NotRepository {
     private val client = createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY) {
         install(Auth)
         install(Postgrest)
+        install(Storage)
     }
+    private val dosyalar get() = client.storage.from(BUCKET)
+
+    companion object { const val BUCKET = "not-dosyalari" }
 
     val uid: String? get() = client.auth.currentUserOrNull()?.id
 
@@ -58,17 +66,34 @@ class NotRepository {
         }.decodeList<Not>()
     }
 
-    suspend fun notPaylas(not: Not) {
+    /**
+     * Kısıt: önce PDF Storage'a "<uid>/<uuid>.pdf" yoluna yüklenir, sonra not satırı bu yolla eklenir.
+     * Not eklenemezse yüklenen dosya geri silinir (sahipsiz dosya kalmasın).
+     */
+    suspend fun notPaylas(not: Not, pdf: ByteArray) {
         val id = uid ?: error("Giriş yapılmamış")
         val hata = Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.donem, not.harfNotu, not.baslik, not.sayfaSayisi)
         require(hata == null) { hata ?: "" }
-        client.from("notlar").insert(
-            YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, NotArama.normalDonem(not.donem), not.harfNotu,
-                true, not.baslik, not.sayfaSayisi, not.hedefAltDonem, not.anonim)
-        )
+        require(pdf.size <= PdfKurallari.MAX_BAYT) { "Dosya çok büyük (en çok ${PdfKurallari.mb(PdfKurallari.MAX_BAYT)})" }
+        val yol = "$id/${UUID.randomUUID()}.pdf"
+        dosyalar.upload(yol, pdf) { upsert = false; contentType = ContentType.Application.Pdf }
+        try {
+            client.from("notlar").insert(
+                YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, NotArama.normalDonem(not.donem), not.harfNotu,
+                    true, not.baslik, not.sayfaSayisi, not.hedefAltDonem, not.anonim, yol)
+            )
+        } catch (e: Exception) {
+            try { dosyalar.delete(yol) } catch (_: Exception) { }
+            throw e
+        }
     }
 
-    suspend fun notSil(noteId: String) {
-        client.from("notlar").delete { filter { eq("id", noteId) } }
+    /** PDF'i indirir; erişim Storage RLS ile bölüm + hedef alt dönemle sınırlıdır */
+    suspend fun pdfIndir(yol: String): ByteArray = dosyalar.downloadAuthenticated(yol)
+
+    suspend fun notSil(not: Not) {
+        client.from("notlar").delete { filter { eq("id", not.id) } }
+        // Not silindiyse dosyası da silinir; dosya silinemezse not yine silinmiş sayılır
+        not.dosyaYolu?.let { yol -> try { dosyalar.delete(yol) } catch (_: Exception) { } }
     }
 }

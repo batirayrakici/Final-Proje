@@ -26,7 +26,9 @@ data class Not(
     @SerialName("sayfa_sayisi") val sayfaSayisi: Int = 0,
     @SerialName("hedef_alt_donem") val hedefAltDonem: String = "",
     val anonim: Boolean = true,
-    @SerialName("olusturma_zamani") val olusturmaZamani: String? = null
+    @SerialName("olusturma_zamani") val olusturmaZamani: String? = null,
+    /** Kısıt: notun PDF'i Storage'da "<sahip uid>/<uuid>.pdf"; eski notlarda null */
+    @SerialName("dosya_yolu") val dosyaYolu: String? = null
 )
 
 /** Eklerken id ve zaman sunucuda üretilir; bu yüzden ayrı sınıf */
@@ -42,7 +44,8 @@ data class YeniNot(
     val baslik: String,
     @SerialName("sayfa_sayisi") val sayfaSayisi: Int,
     @SerialName("hedef_alt_donem") val hedefAltDonem: String,
-    val anonim: Boolean = true
+    val anonim: Boolean = true,
+    @SerialName("dosya_yolu") val dosyaYolu: String? = null
 )
 
 object Dogrulama {

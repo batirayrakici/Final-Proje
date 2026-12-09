@@ -13,6 +13,13 @@ object HataMesaji {
     fun cevir(e: Throwable, varsayilan: String): String = when {
         e is IllegalArgumentException && !e.message.isNullOrBlank() -> e.message!!
         agHatasi(e) -> "İnternet bağlantısı yok. Bağlantı gelince tekrar dene."
+        // Storage (kısıt): sunucu tarafı tür/boyut/erişim reddi
+        e is RestException && e.message.orEmpty().contains("mime", ignoreCase = true) -> "Yalnızca PDF yüklenebilir"
+        e is RestException && (e.message.orEmpty().contains("maximum allowed size", ignoreCase = true) ||
+            e.message.orEmpty().contains("too large", ignoreCase = true)) -> "Dosya sunucunun boyut sınırını aşıyor (en çok 10 MB)"
+        e is RestException && (e.message.orEmpty().contains("not found", ignoreCase = true) ||
+            e.message.orEmpty().contains("row-level security", ignoreCase = true) ||
+            e.message.orEmpty().contains("unauthorized", ignoreCase = true)) -> "Bu dosyaya erişim iznin yok ya da dosya bulunamadı"
         e is RestException && e.message.orEmpty().contains("invalid", ignoreCase = true) ->
             "E-posta veya şifre hatalı"
         e is RestException && e.message.orEmpty().contains("already", ignoreCase = true) ->
