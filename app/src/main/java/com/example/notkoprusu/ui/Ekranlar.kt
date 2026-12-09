@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -147,7 +148,7 @@ fun NotlarEkrani(
     var arama by rememberSaveable { mutableStateOf("") }
     var secilenDonem by rememberSaveable { mutableStateOf<String?>(null) }
     var secilenHarf by rememberSaveable { mutableStateOf<String?>(null) }
-    val donemler = remember(durum.notlar) { durum.notlar.map { it.donem }.distinct() }
+    val donemler = remember(durum.notlar) { durum.notlar.map { NotArama.normalDonem(it.donem) }.distinct().sorted() }
     val harfler = remember(durum.notlar) { Dogrulama.HARFLER.filter { h -> durum.notlar.any { it.harfNotu == h } } }
     val liste = remember(durum.notlar, arama, secilenDonem, secilenHarf) {
         NotArama.uygula(durum.notlar, arama, secilenDonem, secilenHarf)
@@ -181,49 +182,56 @@ fun NotlarEkrani(
             }
         }
 
-        OutlinedTextField(
-            value = arama, onValueChange = { arama = it.take(40) }, singleLine = true, shape = Sekil,
-            colors = alanRenkleri(),
-            placeholder = { Text("Ders, hoca veya başlık ara", color = Gri) },
-            trailingIcon = { if (arama.isNotEmpty()) TextButton(onClick = { arama = "" }) { Text("Temizle", color = Lacivert) } },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-        )
-        if (donemler.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cip("Tüm dönemler", secilenDonem == null) { secilenDonem = null }
-                donemler.forEach { d -> Cip(d, secilenDonem == d) { secilenDonem = if (secilenDonem == d) null else d } }
-            }
-        }
-        if (harfler.size > 1) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cip("Tüm notlar", secilenHarf == null) { secilenHarf = null }
-                harfler.forEach { h -> Cip(h, secilenHarf == h) { secilenHarf = if (secilenHarf == h) null else h } }
-            }
-        }
-        if (filtreVar && durum.notlar.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${liste.size} / ${durum.notlar.size} not", color = Gri, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { arama = ""; secilenDonem = null; secilenHarf = null }) {
-                    Text("Filtreleri temizle", color = Lacivert, fontSize = 13.sp)
-                }
-            }
-        }
-
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                durum.listeYukleniyor && !durum.listeGeldi ->
-                    CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lacivert)
-                // Liste hiç gelmediyse "not yok" denmez: sorun bağlantıdadır, bant zaten üstte
-                !durum.listeGeldi && durum.listeHatasi != null ->
-                    Text("Notlar şu an gösterilemiyor.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
-                durum.notlar.isEmpty() ->
-                    Text("Henüz senin dönemine paylaşılmış not yok.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
-                liste.isEmpty() ->
-                    Text("Aramana uyan not bulunamadı.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
-                else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(liste, key = { it.id }) { NotKarti(it) }
+            // Arama ve filtreler listenin ilk öğeleri: yatay ekranda da liste için yer kalır (Hafta 4 testi)
+            LazyColumn(contentPadding = PaddingValues(bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item(key = "arama") {
+                    OutlinedTextField(
+                        value = arama, onValueChange = { arama = it.take(40) }, singleLine = true, shape = Sekil,
+                        colors = alanRenkleri(),
+                        placeholder = { Text("Ders, hoca veya başlık ara", color = Gri) },
+                        trailingIcon = { if (arama.isNotEmpty()) TextButton(onClick = { arama = "" }) { Text("Temizle", color = Lacivert) } },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+                if (donemler.isNotEmpty()) item(key = "donem") {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Cip("Tüm dönemler", secilenDonem == null) { secilenDonem = null }
+                        donemler.forEach { d -> Cip(d, secilenDonem == d) { secilenDonem = if (secilenDonem == d) null else d } }
+                    }
+                }
+                if (harfler.size > 1) item(key = "harf") {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Cip("Tüm notlar", secilenHarf == null) { secilenHarf = null }
+                        harfler.forEach { h -> Cip(h, secilenHarf == h) { secilenHarf = if (secilenHarf == h) null else h } }
+                    }
+                }
+                if (filtreVar && durum.notlar.isNotEmpty()) item(key = "sayac") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${liste.size} / ${durum.notlar.size} not", color = Gri, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { arama = ""; secilenDonem = null; secilenHarf = null }) {
+                            Text("Filtreleri temizle", color = Lacivert, fontSize = 13.sp)
+                        }
+                    }
+                }
+                val bosMesaj = when {
+                    durum.listeYukleniyor && !durum.listeGeldi -> null
+                    // Liste hiç gelmediyse "not yok" denmez: sorun bağlantıdadır, bant zaten üstte
+                    !durum.listeGeldi && durum.listeHatasi != null -> "Notlar şu an gösterilemiyor."
+                    durum.notlar.isEmpty() -> "Henüz senin dönemine paylaşılmış not yok."
+                    liste.isEmpty() -> "Aramana uyan not bulunamadı."
+                    else -> null
+                }
+                if (durum.listeYukleniyor && !durum.listeGeldi) item(key = "yukleniyor") {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Lacivert)
+                    }
+                } else if (bosMesaj != null) item(key = "bos") {
+                    Text(bosMesaj, Modifier.fillMaxWidth().padding(32.dp), color = Gri, textAlign = TextAlign.Center)
+                } else items(liste, key = { it.id }) { n ->
+                    Box(Modifier.padding(horizontal = 16.dp)) { NotKarti(n) }
                 }
             }
             ExtendedFloatingActionButton(
@@ -264,7 +272,7 @@ private fun NotKarti(n: Not, sil: (() -> Unit)? = null) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(n.baslik, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Lacivert)
-                Text("${n.dersAdi} · ${n.hocaAdi} · ${n.donem}", color = Gri, fontSize = 13.sp)
+                Text("${n.dersAdi} · ${n.hocaAdi} · ${NotArama.normalDonem(n.donem)}", color = Gri, fontSize = 13.sp)
                 Text("${n.sayfaSayisi} sayfa", color = Gri, fontSize = 13.sp)
                 if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Color(0xFFB3261E)) }
             }

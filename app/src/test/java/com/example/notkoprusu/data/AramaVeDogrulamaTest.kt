@@ -34,4 +34,11 @@ class AramaVeDogrulamaTest {
 
     @Test fun yanlisBicimliDonemReddedilir() =
         assertNotNull(Dogrulama.notHatasi("Fizik", "Ali", "geçen yıl", "AA", "Özet", 5))
+
+    @Test fun donemBuyukKucukHarfFarkiTekDonemSayilir() {
+        assertEquals("2026 Bahar", NotArama.normalDonem("2026  bahar"))
+        assertEquals("2025 Güz", NotArama.normalDonem("2025 GÜZ"))
+        val l = notlar + Not(id = "4", dersAdi = "Fizik II", donem = "2026 bahar", harfNotu = "AA", baslik = "x")
+        assertEquals(listOf("2", "4"), NotArama.uygula(l, "", "2026 Bahar", null).map { it.id })
+    }
 }

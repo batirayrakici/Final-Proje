@@ -63,7 +63,7 @@ class NotRepository {
         val hata = Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.donem, not.harfNotu, not.baslik, not.sayfaSayisi)
         require(hata == null) { hata ?: "" }
         client.from("notlar").insert(
-            YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, not.donem, not.harfNotu,
+            YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, NotArama.normalDonem(not.donem), not.harfNotu,
                 true, not.baslik, not.sayfaSayisi, not.hedefAltDonem, not.anonim)
         )
     }
