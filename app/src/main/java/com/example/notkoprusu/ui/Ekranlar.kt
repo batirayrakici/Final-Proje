@@ -1,6 +1,12 @@
 package com.example.notkoprusu.ui
 
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -17,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,6 +34,12 @@ import androidx.compose.ui.unit.sp
 import com.example.notkoprusu.*
 import com.example.notkoprusu.data.Dogrulama
 import com.example.notkoprusu.data.NotArama
+import com.example.notkoprusu.data.PdfDosya
+import com.example.notkoprusu.data.PdfKurallari
+import com.example.notkoprusu.data.PdfSonuc
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import com.example.notkoprusu.data.Not
 
 private val BOLUMLER = listOf("Bilgisayar Mühendisliği", "Elektrik-Elektronik Mühendisliği", "Makine Mühendisliği")
@@ -142,7 +156,7 @@ fun GirisEkrani(
 @Composable
 fun NotlarEkrani(
     durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit,
-    yenile: () -> Unit = {}
+    yenile: () -> Unit = {}, pdfAc: (Not) -> Unit = {}
 ) {
     // Çekirdek özellik 2: arama + dönem + harf notu filtresi (rememberSaveable: döndürünce kaybolmaz)
     var arama by rememberSaveable { mutableStateOf("") }
@@ -231,7 +245,7 @@ fun NotlarEkrani(
                 } else if (bosMesaj != null) item(key = "bos") {
                     Text(bosMesaj, Modifier.fillMaxWidth().padding(32.dp), color = Gri, textAlign = TextAlign.Center)
                 } else items(liste, key = { it.id }) { n ->
-                    Box(Modifier.padding(horizontal = 16.dp)) { NotKarti(n) }
+                    Box(Modifier.padding(horizontal = 16.dp)) { NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc) }
                 }
             }
             ExtendedFloatingActionButton(
@@ -264,7 +278,7 @@ private fun Rozet(yazi: String) {
 }
 
 @Composable
-private fun NotKarti(n: Not, sil: (() -> Unit)? = null) {
+private fun NotKarti(n: Not, aciliyor: Boolean = false, pdfAc: ((Not) -> Unit)? = null, sil: (() -> Unit)? = null) {
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Kenar)
@@ -273,8 +287,14 @@ private fun NotKarti(n: Not, sil: (() -> Unit)? = null) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(n.baslik, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Lacivert)
                 Text("${n.dersAdi} · ${n.hocaAdi} · ${NotArama.normalDonem(n.donem)}", color = Gri, fontSize = 13.sp)
-                Text("${n.sayfaSayisi} sayfa", color = Gri, fontSize = 13.sp)
-                if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Color(0xFFB3261E)) }
+                Text("${n.sayfaSayisi} sayfa" + if (n.dosyaYolu != null) " · PDF" else "", color = Gri, fontSize = 13.sp)
+                Row {
+                    // Kısıt: PDF'i olan notta indirip görüntüleme
+                    if (n.dosyaYolu != null && pdfAc != null) TextButton(onClick = { pdfAc(n) }, enabled = !aciliyor) {
+                        Text(if (aciliyor) "PDF indiriliyor…" else "PDF'i aç", color = Mavi, fontWeight = FontWeight.Bold)
+                    }
+                    if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Color(0xFFB3261E)) }
+                }
             }
             Spacer(Modifier.width(8.dp))
             // Harf notu öğrencinin kendi beyanıdır; kullanıcıya açıkça söylenir
@@ -284,14 +304,29 @@ private fun NotKarti(n: Not, sil: (() -> Unit)? = null) {
 }
 
 @Composable
-fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not) -> Unit, geri: () -> Unit) {
+fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit, geri: () -> Unit) {
     var ders by rememberSaveable { mutableStateOf("") }
     var hoca by rememberSaveable { mutableStateOf("") }
     var donem by rememberSaveable { mutableStateOf("") }
     var harf by rememberSaveable { mutableStateOf("") }
     var baslik by rememberSaveable { mutableStateOf("") }
-    var sayfa by rememberSaveable { mutableStateOf("") }
     var hedef by rememberSaveable { mutableStateOf("") }
+    // Kısıt: seçilen PDF (döndürmede kaybolmasın diye Uri metin olarak saklanır)
+    var pdfUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var pdfDurum by remember { mutableStateOf<PdfSonuc?>(null) }
+    var inceleniyor by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // Tür denetimini uygulama yapsın diye seçici tüm dosyaları gösterir; PDF olmayan reddedilir
+    val secici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) pdfUri = uri.toString()
+    }
+    LaunchedEffect(pdfUri) {
+        val u = pdfUri ?: return@LaunchedEffect
+        inceleniyor = true
+        pdfDurum = PdfDosya.incele(context, Uri.parse(u))
+        inceleniyor = false
+    }
+    val gecerli = pdfDurum as? PdfSonuc.Gecerli
 
     Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -302,24 +337,106 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not) -> Unit, geri
         Alan("Dönem *", donem, "Örn. 2025 Güz", { donem = it })
         Secim("Aldığın harf notu (beyan) *", harf, "Seç", Dogrulama.HARFLER) { harf = it }
         Alan("Başlık *", baslik, "Kısa başlık", { baslik = it.take(Dogrulama.MAX_BASLIK) })
-        Alan("Sayfa sayısı *", sayfa, "En çok 30", { sayfa = it.filter(Char::isDigit).take(2) }, KeyboardType.Number)
-        Secim("Hangi alt dönem görsün? *", hedef, "Seç", DONEMLER) { hedef = it }
-        AnaButon(if (durum.yukleniyor) "Gönderiliyor…" else "Paylaş", !durum.yukleniyor && hedef.isNotEmpty()) {
-            gonder(Not(dersAdi = ders.trim(), hocaAdi = hoca.trim(), donem = donem.trim(), harfNotu = harf,
-                baslik = baslik.trim(), sayfaSayisi = sayfa.toIntOrNull() ?: 0, hedefAltDonem = hedef))
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Etiket("Notun PDF dosyası * (en çok 10 MB, 30 sayfa)")
+            OutlinedButton(onClick = { secici.launch(arrayOf("*/*")) }, shape = Sekil, enabled = !durum.yukleniyor,
+                modifier = Modifier.fillMaxWidth().height(50.dp), border = BorderStroke(1.dp, Lacivert)) {
+                Text(if (pdfUri == null) "PDF seç" else "Başka PDF seç", color = Lacivert, fontWeight = FontWeight.Bold)
+            }
+            when {
+                inceleniyor -> Text("Dosya denetleniyor…", color = Gri, fontSize = 13.sp)
+                pdfDurum is PdfSonuc.Gecerli -> (pdfDurum as PdfSonuc.Gecerli).let { p ->
+                    Text("✓ ${p.ad} · ${PdfKurallari.mb(p.boyut)} · ${p.sayfa} sayfa", color = Yesil, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+                pdfDurum is PdfSonuc.Hatali ->
+                    Text("✗ ${(pdfDurum as PdfSonuc.Hatali).mesaj}", color = Color(0xFFB3261E), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
         }
-        Text("* işaretli alanlar zorunludur.", color = Gri, fontSize = 13.sp)
+
+        Secim("Hangi alt dönem görsün? *", hedef, "Seç", DONEMLER) { hedef = it }
+        AnaButon(if (durum.yukleniyor) "Yükleniyor…" else "Paylaş", !durum.yukleniyor && !inceleniyor && hedef.isNotEmpty() && gecerli != null) {
+            gonder(Not(dersAdi = ders.trim(), hocaAdi = hoca.trim(), donem = donem.trim(), harfNotu = harf,
+                baslik = baslik.trim(), sayfaSayisi = gecerli?.sayfa ?: 0, hedefAltDonem = hedef), pdfUri?.let(Uri::parse))
+        }
+        Text("* işaretli alanlar zorunludur. Sayfa sayısı PDF'ten okunur. PDF yalnızca aynı bölümün seçtiğin alt dönemine açılır.",
+            color = Gri, fontSize = 13.sp)
     }
 }
 
 @Composable
-fun BenimNotlarimEkrani(durum: UiDurum, pad: PaddingValues, sil: (String) -> Unit, geri: () -> Unit) {
+fun BenimNotlarimEkrani(durum: UiDurum, pad: PaddingValues, sil: (Not) -> Unit, geri: () -> Unit, pdfAc: (Not) -> Unit = {}) {
     Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(16.dp)) {
         TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
         Text("Paylaşımlarım", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
         if (durum.benimNotlarim.isEmpty()) Text("Henüz not paylaşmadın.", color = Gri, modifier = Modifier.padding(top = 16.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
-            items(durum.benimNotlarim, key = { it.id }) { n -> NotKarti(n) { sil(n.id) } }
+            items(durum.benimNotlarim, key = { it.id }) { n ->
+                NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc) { sil(n) }
+            }
         }
+    }
+}
+
+/** Kısıt: indirilen PDF uygulama içinde sayfa sayfa gösterilir; "Cihaza kaydet" ile İndirilenler'e alınır */
+@Composable
+fun PdfEkrani(pdf: AcikPdf, pad: PaddingValues, geri: () -> Unit, kaydet: (Uri) -> Unit) {
+    val kaydedici = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) kaydet(uri)
+    }
+    val sayfaSayisi = remember(pdf.dosya) {
+        try {
+            ParcelFileDescriptor.open(File(pdf.dosya), ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                val r = PdfRenderer(fd); try { r.pageCount } finally { r.close() }
+            }
+        } catch (e: Exception) { -1 }
+    }
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad)) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { kaydedici.launch(pdf.baslik.replace(Regex("[^\\p{L}\\p{N} ._-]"), "") + ".pdf") }) {
+                Text("Cihaza kaydet", color = Mavi, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(pdf.baslik, Modifier.padding(horizontal = 20.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+        if (sayfaSayisi < 0) {
+            Text("PDF açılamadı.", Modifier.padding(20.dp), color = Gri)
+        } else {
+            Text("$sayfaSayisi sayfa", Modifier.padding(horizontal = 20.dp), color = Gri, fontSize = 13.sp)
+            LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(sayfaSayisi) { i -> PdfSayfasi(pdf.dosya, i) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PdfSayfasi(dosya: String, index: Int) {
+    // Her sayfa ihtiyaç olunca (görününce) arka planda çizilir; bellek için genişlik sınırlı
+    val bitmap by produceState<android.graphics.Bitmap?>(null, dosya, index) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                ParcelFileDescriptor.open(File(dosya), ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                    val r = PdfRenderer(fd)
+                    try {
+                        r.openPage(index).use { p ->
+                            val w = 1080; val h = (w.toFloat() * p.height / p.width).toInt()
+                            android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+                                b.eraseColor(android.graphics.Color.WHITE)
+                                p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            }
+                        }
+                    } finally { r.close() }
+                }
+            } catch (e: Exception) { null }
+        }
+    }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, Kenar),
+        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        val b = bitmap
+        if (b == null) Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Lacivert)
+        } else Image(b.asImageBitmap(), contentDescription = "Sayfa ${index + 1}", modifier = Modifier.fillMaxWidth())
     }
 }

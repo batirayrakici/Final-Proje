@@ -53,7 +53,7 @@ fun OnizlemeBos() = Cerceve {
 @Preview(name = "4 Not paylas", showBackground = true, widthDp = 360, heightDp = 880)
 @Composable
 fun OnizlemePaylas() = Cerceve {
-    PaylasEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0.dp), {}, {})
+    PaylasEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici), PaddingValues(0.dp), { _, _ -> }, {})
 }
 
 @Preview(name = "5 Notlarim", showBackground = true, widthDp = 360, heightDp = 740)

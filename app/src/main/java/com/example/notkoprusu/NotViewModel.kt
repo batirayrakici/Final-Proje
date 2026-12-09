@@ -1,9 +1,14 @@
 package com.example.notkoprusu
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.notkoprusu.data.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
@@ -20,10 +25,16 @@ data class UiDurum(
     val listeHatasi: String? = null,
     /** Liste en az bir kez başarıyla geldi mi? Gelmediyse "henüz not yok" denmez */
     val listeGeldi: Boolean = false,
-    val mesaj: String? = null          // kısa bilgi/hata mesajı (Snackbar)
+    val mesaj: String? = null,         // kısa bilgi/hata mesajı (Snackbar)
+    /** Kısıt: görüntülenen PDF (önbellekteki kopya) */
+    val acikPdf: AcikPdf? = null,
+    val pdfAciliyor: String? = null    // indirilen notun id'si
 )
 
-class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewModel() {
+data class AcikPdf(val notId: String, val baslik: String, val dosya: String)
+
+class NotViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = NotRepository()
     private val _durum = MutableStateFlow(UiDurum())
     val durum: StateFlow<UiDurum> = _durum.asStateFlow()
 
@@ -50,24 +61,33 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
         _durum.value = UiDurum()
     }
 
-    fun paylas(not: Not, basarili: () -> Unit) = viewModelScope.launch {
+    fun paylas(not: Not, pdfUri: Uri?, basarili: () -> Unit) = viewModelScope.launch {
         // 1) Biçim hataları ağa gitmeden, anında söylenir (internet yokken de)
-        Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.donem, not.harfNotu, not.baslik, not.sayfaSayisi)?.let { hata ->
-            _durum.update { it.copy(mesaj = hata) }
-            return@launch
-        }
+        if (pdfUri == null) { _durum.update { it.copy(mesaj = "Notun PDF dosyasını seç") }; return@launch }
         _durum.update { it.copy(yukleniyor = true) }
         try {
-            // 2) Profil açılışta ağ yüzünden gelmemiş olabilir: şimdi tekrar dene.
-            //    Önceden "Profil bilgin eksik, yeniden kayıt ol" deniyordu; asıl sebep internetti.
+            // 2) Kısıt: PDF yeniden denetlenir (tip, boyut, sayfa); sayfa sayısı PDF'ten alınır
+            val ctx = getApplication<Application>()
+            val pdf = when (val r = PdfDosya.incele(ctx, pdfUri)) {
+                is PdfSonuc.Hatali -> { _durum.update { it.copy(yukleniyor = false, mesaj = r.mesaj) }; return@launch }
+                is PdfSonuc.Gecerli -> r
+            }
+            val gonderilecek = not.copy(sayfaSayisi = pdf.sayfa)
+            Dogrulama.notHatasi(gonderilecek.dersAdi, gonderilecek.hocaAdi, gonderilecek.donem, gonderilecek.harfNotu,
+                gonderilecek.baslik, gonderilecek.sayfaSayisi)?.let { hata ->
+                _durum.update { it.copy(yukleniyor = false, mesaj = hata) }; return@launch
+            }
+            val baytlar = PdfDosya.oku(ctx, pdfUri)
+                ?: run { _durum.update { it.copy(yukleniyor = false, mesaj = "Dosya çok büyük (en çok 10 MB)") }; return@launch }
+            // 3) Profil açılışta ağ yüzünden gelmemiş olabilir: şimdi tekrar dene
             val profil = _durum.value.kullanici ?: repo.kullaniciGetir()?.also { k -> _durum.update { it.copy(kullanici = k) } }
             if (profil == null) {   // profil gerçekten yoksa bölümsüz not kaydedilmesin
                 _durum.update { it.copy(yukleniyor = false,
                     mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
                 return@launch
             }
-            repo.notPaylas(not.copy(bolumId = profil.bolumId))
-            _durum.update { it.copy(yukleniyor = false, mesaj = "Not paylaşıldı") }
+            repo.notPaylas(gonderilecek.copy(bolumId = profil.bolumId), baytlar)
+            _durum.update { it.copy(yukleniyor = false, mesaj = "Not ve PDF paylaşıldı") }
             yenile(); basarili()
         } catch (e: CancellationException) {
             throw e
@@ -76,7 +96,45 @@ class NotViewModel(private val repo: NotRepository = NotRepository()) : ViewMode
         }
     }
 
-    fun sil(noteId: String) = islem("Silinemedi") { repo.notSil(noteId); yenile() }
+    /** Kısıt: PDF'i indirip önbelleğe yazar ve uygulama içinde açar */
+    fun pdfAc(not: Not) = viewModelScope.launch {
+        val yol = not.dosyaYolu
+        if (yol == null) { _durum.update { it.copy(mesaj = "Bu not PDF eklenmeden önce paylaşılmış") }; return@launch }
+        _durum.update { it.copy(pdfAciliyor = not.id) }
+        try {
+            val baytlar = repo.pdfIndir(yol)
+            val dosya = withContext(Dispatchers.IO) {
+                File(getApplication<Application>().cacheDir, "pdf").apply { mkdirs() }
+                    .resolve("${not.id}.pdf").apply { writeBytes(baytlar) }
+            }
+            _durum.update { it.copy(pdfAciliyor = null, acikPdf = AcikPdf(not.id, not.baslik, dosya.absolutePath)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(pdfAciliyor = null, mesaj = HataMesaji.cevir(e, "PDF açılamadı")) }
+        }
+    }
+
+    fun pdfKapat() = _durum.update { it.copy(acikPdf = null) }
+
+    /** Açık PDF'i kullanıcının seçtiği konuma (ör. İndirilenler) kaydeder */
+    fun pdfKaydet(hedef: Uri) = viewModelScope.launch {
+        val acik = _durum.value.acikPdf ?: return@launch
+        try {
+            withContext(Dispatchers.IO) {
+                getApplication<Application>().contentResolver.openOutputStream(hedef)?.use { out ->
+                    File(acik.dosya).inputStream().use { it.copyTo(out) }
+                } ?: error("Kaydedilemedi")
+            }
+            _durum.update { it.copy(mesaj = "PDF cihaza kaydedildi") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(mesaj = "PDF kaydedilemedi") }
+        }
+    }
+
+    fun sil(not: Not) = islem("Silinemedi") { repo.notSil(not); yenile() }
 
     /**
      * Listeleri sunucudan çeker. Profil oturum boyunca değişmediği için bir kez çekilir;

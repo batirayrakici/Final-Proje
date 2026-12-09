@@ -2,6 +2,7 @@ package com.example.notkoprusu
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.*
@@ -36,15 +37,20 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Scaffold(snackbarHost = { SnackbarHost(snack) }) { pad ->
+                    val acikPdf = durum.acikPdf
                     if (!durum.girisYapildi) {
                         GirisEkrani(durum, vm::girisYap, vm::kayitOl, pad)
+                    } else if (acikPdf != null) {
+                        // Kısıt: PDF görüntüleyici; geri tuşu da kapatır
+                        BackHandler { vm.pdfKapat() }
+                        PdfEkrani(acikPdf, pad, geri = vm::pdfKapat, kaydet = vm::pdfKaydet)
                     } else when (ekran) {
                         Ekran.NOTLAR -> NotlarEkrani(durum, pad,
                             paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, cikis = vm::cikis,
-                            yenile = vm::yenile)
+                            yenile = vm::yenile, pdfAc = vm::pdfAc)
                         Ekran.PAYLAS -> PaylasEkrani(durum, pad,
-                            gonder = { vm.paylas(it) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR })
-                        Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR })
+                            gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR })
+                        Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc)
                     }
                 }
             }
