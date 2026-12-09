@@ -15,17 +15,25 @@ Aynı bölümdeki alt sınıf öğrencileri ve notunu bırakmak isteyen üst sı
 - Kartta üç zorunlu alan: ders, hoca + dönem, alınan harf notu.
 - Dosya yalnızca aynı bölümün ilgili alt dönemine açıktır; paylaşan adı gizlenebilir.
 
-## Durum (Hafta 3)
+## Durum (Hafta 4)
+- Çekirdek özellik 2: Notlar ekranında arama (ders, hoca, başlık) ve dönem / harf notu filtresi; Türkçe İ/ı farkına duyarsız arama.
+- AI kodu sorgulandı: 6 sorun bulundu ve düzeltildi (RLS ekleme kuralında bölüm açığı, dönem doğrulaması, hata yönetimi, gereksiz sorgu, dönem gruplama, offline paylaşım mesajı). Ayrıntı: Hafta 4 raporu, `docs/ai-gunlugu.md`, `supabase/migrations/`.
+- Hata yönetimi ve offline: internet yokken çökmez, kalıcı hata bandı ve Tekrar dene gösterir.
+- Sürüm 3 (0.4.0), hedef SDK 36; Play dahili test kanalında.
+- Birim testleri: `app/src/test/.../AramaVeDogrulamaTest.kt` (8 test).
+
+## Hafta 3 özeti
 - Çekirdek özellik 1 çalışıyor: e-posta/şifre ile kayıt ve giriş, ders notu paylaşma, aynı bölüm ve alt döneme listeleme, Paylaşımlarım ve silme (Supabase Auth + Postgres + RLS). Emülatörde (Medium Phone, Android 14) denendi; ekran görüntüleri ve sunucu kayıtları Hafta 3 raporunda (Ek C, Ek D).
 - Mimari: Kotlin + Jetpack Compose → ViewModel → Repository → Supabase. Hafta 2'deki Firebase yerine Supabase seçildi (ücretsiz plan, kart gerekmiyor). Ayrıntı: `docs/mimari-diyagram.png`, `docs/veri-modeli.md`, `supabase/schema.sql`
 - Tasarım: Figma ekran akışı (6 ekran): https://www.figma.com/design/Gb0CQYf8ovHvzMUQ5ed07M
 - Kısıt: hocanın zorunlu tuttuğu Figma kullanımıdır; ekranlar Figma'da tasarlanıp uygulamaya aktarıldı.
-- Yayın: imzalı release AAB üretildi (paket adı `com.batirayrakici.notkoprusu`); Play Console iç test yüklemesi hocanın izniyle arkadaşımın geliştirici hesabında yapılıyor.
+- Yayın: paket adı `com.batirayrakici.notkoprusu`; hocanın izniyle arkadaşımın geliştirici hesabında dahili test kanalında yayında (2 (0.3.1) 08.12.2026, 3 (0.4.0) 09.12.2026).
 
 ## Haftalık raporlar
 - [Hafta 1](raporlar/Hafta-1-Rapor.pdf): problem, persona, fikir değişikliği
 - [Hafta 2](raporlar/Hafta-2-Rapor.pdf): ekran akışı, rakipler, mimari, veri modeli
 - [Hafta 3](raporlar/Hafta-3-Rapor.pdf): çekirdek özellik 1, imzalı AAB, kanıtlar
+- [Hafta 4](raporlar/Hafta-4-Rapor.pdf): çekirdek özellik 2 (arama/filtre), AI hataları tablosu, offline davranış, Play kanıtı
 
 ## AI kullanımı
 Tüm AI kullanımı `docs/ai-gunlugu.md` dosyasında kayıtlıdır.
