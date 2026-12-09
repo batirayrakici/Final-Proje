@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.notkoprusu.*
+import com.example.notkoprusu.R
 import com.example.notkoprusu.data.Dogrulama
 import com.example.notkoprusu.data.NotArama
 import com.example.notkoprusu.data.PdfDosya
@@ -130,8 +132,10 @@ fun GirisEkrani(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Spacer(Modifier.height(16.dp))
-        Box(Modifier.size(72.dp).background(Vurgu, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-            Text("N", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = KoyuSari)
+        // Uygulama logosu (Figma "Logo" sayfası): lacivert zemin + köprülü defter
+        Box(Modifier.size(84.dp).background(Lacivert, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = "NotKöprüsü logosu",
+                modifier = Modifier.size(120.dp))
         }
         Text("NotKöprüsü", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Lacivert)
         Text("Doğru hocanın notuna ulaş.", color = Gri, fontSize = 17.sp)

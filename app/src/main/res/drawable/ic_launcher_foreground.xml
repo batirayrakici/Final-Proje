@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NotKöprüsü logosu (Figma: Logo sayfası, "defterden köprü"). 1024 birimlik çizim, 108dp ön plana
+     0.95 ölçekle yerleştirildi; tüm çizim Android'in 66dp güvenli alanı içinde kalır. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <group android:scaleX="0.95" android:scaleY="0.95" android:pivotX="512" android:pivotY="524">
+        <path android:fillColor="#FFF0B3" android:pathData="M512,360 Q420,316 232,338 L232,676 Q420,654 512,712 Z"/>
+        <path android:fillColor="#F2C94C" android:pathData="M512,360 Q604,316 792,338 L792,676 Q604,654 512,712 Z"/>
+        <path android:fillColor="#1E3A4C" android:pathData="M396,556 h8 a6,6 0 0 1 6,6 v108 a6,6 0 0 1 -6,6 h-8 a6,6 0 0 1 -6,-6 v-108 a6,6 0 0 1 6,-6 Z"/>
+        <path android:fillColor="#1E3A4C" android:pathData="M508,520 h8 a6,6 0 0 1 6,6 v148 a6,6 0 0 1 -6,6 h-8 a6,6 0 0 1 -6,-6 v-148 a6,6 0 0 1 6,-6 Z"/>
+        <path android:fillColor="#1E3A4C" android:pathData="M620,556 h8 a6,6 0 0 1 6,6 v108 a6,6 0 0 1 -6,6 h-8 a6,6 0 0 1 -6,-6 v-108 a6,6 0 0 1 6,-6 Z"/>
+        <path android:strokeColor="#1E3A4C" android:strokeWidth="44" android:strokeLineCap="round"
+            android:pathData="M290,676 Q512,380 734,676"/>
+        <path android:strokeColor="#1E3A4C" android:strokeWidth="10" android:strokeLineCap="round"
+            android:pathData="M512,364 L512,520"/>
+    </group>
+</vector>
