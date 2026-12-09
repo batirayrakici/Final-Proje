@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
                         GirisEkrani(durum, vm::girisYap, vm::kayitOl, pad)
                     } else when (ekran) {
                         Ekran.NOTLAR -> NotlarEkrani(durum, pad,
-                            paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, cikis = vm::cikis)
+                            paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, cikis = vm::cikis,
+                            yenile = vm::yenile)
                         Ekran.PAYLAS -> PaylasEkrani(durum, pad,
                             gonder = { vm.paylas(it) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR })
                         Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR })

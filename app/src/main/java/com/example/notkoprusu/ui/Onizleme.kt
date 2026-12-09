@@ -62,3 +62,17 @@ fun OnizlemeBenim() = Cerceve {
     BenimNotlarimEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, benimNotlarim = ornekNotlar.take(1)),
         PaddingValues(0.dp), {}, {})
 }
+
+@Preview(name = "6 Arama", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeArama() = Cerceve {
+    NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, notlar = ornekNotlar, listeGeldi = true),
+        PaddingValues(0.dp), {}, {}, {})
+}
+
+@Preview(name = "7 Baglanti yok", showBackground = true, widthDp = 360, heightDp = 740)
+@Composable
+fun OnizlemeBaglantiYok() = Cerceve {
+    NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici,
+        listeHatasi = "İnternet bağlantısı yok. Bağlantı gelince tekrar dene."), PaddingValues(0.dp), {}, {}, {})
+}

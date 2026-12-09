@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.notkoprusu.*
 import com.example.notkoprusu.data.Dogrulama
+import com.example.notkoprusu.data.NotArama
 import com.example.notkoprusu.data.Not
 
 private val BOLUMLER = listOf("Bilgisayar Mühendisliği", "Elektrik-Elektronik Mühendisliği", "Makine Mühendisliği")
@@ -138,10 +139,20 @@ fun GirisEkrani(
 }
 
 @Composable
-fun NotlarEkrani(durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit) {
-    var secilen by rememberSaveable { mutableStateOf<String?>(null) }
-    val donemler = durum.notlar.map { it.donem }.distinct()
-    val liste = if (secilen == null) durum.notlar else durum.notlar.filter { it.donem == secilen }
+fun NotlarEkrani(
+    durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit,
+    yenile: () -> Unit = {}
+) {
+    // Çekirdek özellik 2: arama + dönem + harf notu filtresi (rememberSaveable: döndürünce kaybolmaz)
+    var arama by rememberSaveable { mutableStateOf("") }
+    var secilenDonem by rememberSaveable { mutableStateOf<String?>(null) }
+    var secilenHarf by rememberSaveable { mutableStateOf<String?>(null) }
+    val donemler = remember(durum.notlar) { durum.notlar.map { it.donem }.distinct() }
+    val harfler = remember(durum.notlar) { Dogrulama.HARFLER.filter { h -> durum.notlar.any { it.harfNotu == h } } }
+    val liste = remember(durum.notlar, arama, secilenDonem, secilenHarf) {
+        NotArama.uygula(durum.notlar, arama, secilenDonem, secilenHarf)
+    }
+    val filtreVar = arama.isNotBlank() || secilenDonem != null || secilenHarf != null
 
     Column(Modifier.fillMaxSize().background(Zemin).padding(pad)) {
         Row(
@@ -154,19 +165,66 @@ fun NotlarEkrani(durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: 
                 TextButton(onClick = cikis) { Text("Çıkış", color = Lacivert) }
             }
         }
-        if (donemler.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cip("Tümü", secilen == null) { secilen = null }
-                donemler.forEach { d -> Cip(d, secilen == d) { secilen = d } }
+
+        // Hata yönetimi: liste çekilemediyse kalıcı bant + Tekrar dene (eski liste altta kalır)
+        durum.listeHatasi?.let { hata ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    .background(Color(0xFFFDECEA), Sekil).border(1.dp, Color(0xFFF5C2BE), Sekil)
+                    .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(hata, Modifier.weight(1f), color = Color(0xFF8C1D18), fontSize = 14.sp)
+                TextButton(onClick = yenile, enabled = !durum.listeYukleniyor) {
+                    Text(if (durum.listeYukleniyor) "Deneniyor…" else "Tekrar dene", color = Lacivert, fontWeight = FontWeight.Bold)
+                }
             }
         }
+
+        OutlinedTextField(
+            value = arama, onValueChange = { arama = it.take(40) }, singleLine = true, shape = Sekil,
+            colors = alanRenkleri(),
+            placeholder = { Text("Ders, hoca veya başlık ara", color = Gri) },
+            trailingIcon = { if (arama.isNotEmpty()) TextButton(onClick = { arama = "" }) { Text("Temizle", color = Lacivert) } },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+        if (donemler.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Cip("Tüm dönemler", secilenDonem == null) { secilenDonem = null }
+                donemler.forEach { d -> Cip(d, secilenDonem == d) { secilenDonem = if (secilenDonem == d) null else d } }
+            }
+        }
+        if (harfler.size > 1) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Cip("Tüm notlar", secilenHarf == null) { secilenHarf = null }
+                harfler.forEach { h -> Cip(h, secilenHarf == h) { secilenHarf = if (secilenHarf == h) null else h } }
+            }
+        }
+        if (filtreVar && durum.notlar.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${liste.size} / ${durum.notlar.size} not", color = Gri, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { arama = ""; secilenDonem = null; secilenHarf = null }) {
+                    Text("Filtreleri temizle", color = Lacivert, fontSize = 13.sp)
+                }
+            }
+        }
+
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (liste.isEmpty()) {
-                // Boş durum: çökme yok, anlamlı mesaj
-                Text("Henüz senin dönemine paylaşılmış not yok.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
-            } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(liste, key = { it.id }) { NotKarti(it) }
+            when {
+                durum.listeYukleniyor && !durum.listeGeldi ->
+                    CircularProgressIndicator(Modifier.align(Alignment.Center), color = Lacivert)
+                // Liste hiç gelmediyse "not yok" denmez: sorun bağlantıdadır, bant zaten üstte
+                !durum.listeGeldi && durum.listeHatasi != null ->
+                    Text("Notlar şu an gösterilemiyor.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
+                durum.notlar.isEmpty() ->
+                    Text("Henüz senin dönemine paylaşılmış not yok.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
+                liste.isEmpty() ->
+                    Text("Aramana uyan not bulunamadı.", Modifier.align(Alignment.Center).padding(24.dp), color = Gri)
+                else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(liste, key = { it.id }) { NotKarti(it) }
+                }
             }
             ExtendedFloatingActionButton(
                 onClick = paylas, containerColor = Vurgu, contentColor = KoyuSari,

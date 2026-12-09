@@ -27,8 +27,8 @@ android {
         applicationId = "com.batirayrakici.notkoprusu" // namespace (kod paketi) aynı kaldı; yalnızca Play paket adı değişti
         minSdk = 24
         targetSdk = 36
-        versionCode = 2   // Her yeni yüklemede artır
-        versionName = "0.3.1"
+        versionCode = 3   // Her yeni yüklemede artır
+        versionName = "0.4.0"
         buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProps.getProperty("SUPABASE_ANON_KEY", "")}\"")
     }
@@ -75,4 +75,6 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.ktor:ktor-client-android:3.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+
+    testImplementation("junit:junit:4.13.2")
 }
