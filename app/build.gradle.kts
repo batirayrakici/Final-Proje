@@ -27,8 +27,8 @@ android {
         applicationId = "com.batirayrakici.notkoprusu" // namespace (kod paketi) aynı kaldı; yalnızca Play paket adı değişti
         minSdk = 24
         targetSdk = 36
-        versionCode = 4   // Her yeni yüklemede artır
-        versionName = "0.5.0"
+        versionCode = 5   // Her yeni yüklemede artır
+        versionName = "0.5.1"
         buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProps.getProperty("SUPABASE_ANON_KEY", "")}\"")
     }
