@@ -1,0 +1,17 @@
+<svg width="1024" height="500" viewBox="0 0 1024 500" xmlns="http://www.w3.org/2000/svg">
+<rect width="1024" height="500" fill="#1E3A4C"/>
+<g transform="translate(70,80) scale(0.33)">
+<rect width="1024" height="1024" rx="230" fill="#24475C"/>
+<path d="M512 360 Q420 316 232 338 L232 676 Q420 654 512 712 Z" fill="#FFF0B3"/>
+<path d="M512 360 Q604 316 792 338 L792 676 Q604 654 512 712 Z" fill="#F2C94C"/>
+<rect x="390" y="556" width="20" height="120" rx="6" fill="#1E3A4C"/>
+<rect x="502" y="520" width="20" height="160" rx="6" fill="#1E3A4C"/>
+<rect x="614" y="556" width="20" height="120" rx="6" fill="#1E3A4C"/>
+<path d="M290 676 Q512 380 734 676" stroke="#1E3A4C" stroke-width="44" stroke-linecap="round" fill="none"/>
+<line x1="512" y1="364" x2="512" y2="520" stroke="#1E3A4C" stroke-width="10" stroke-linecap="round"/>
+</g>
+<text x="460" y="215" font-family="Inter Display" font-weight="700" font-size="76" fill="#FFF0B3">NotKöprüsü</text>
+<text x="462" y="275" font-family="Inter" font-size="30" fill="#F2C94C">Doğru hocanın notuna ulaş.</text>
+<text x="462" y="340" font-family="Inter" font-size="22" fill="#C9D6DE">Ders notu (PDF) · Hoca · Dönem · Harf notu</text>
+<text x="462" y="372" font-family="Inter" font-size="22" fill="#C9D6DE">Bölümüne ve alt dönemine özel</text>
+</svg>
