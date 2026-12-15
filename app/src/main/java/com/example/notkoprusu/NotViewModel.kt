@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.notkoprusu.data.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlinx.coroutines.async
@@ -28,7 +30,12 @@ data class UiDurum(
     val mesaj: String? = null,         // kısa bilgi/hata mesajı (Snackbar)
     /** Kısıt: görüntülenen PDF (önbellekteki kopya) */
     val acikPdf: AcikPdf? = null,
-    val pdfAciliyor: String? = null    // indirilen notun id'si
+    val pdfAciliyor: String? = null,   // indirilen notun id'si
+    /** Hafta 5: sunucudaki tam metin aramasının sonucu (not id -> PDF içinden alıntı, yoksa null) */
+    val icerikSonuclari: Map<String, String?> = emptyMap(),
+    /** icerikSonuclari hangi sorgu için geldi? Ekrandaki sorguyla aynı değilse kullanılmaz */
+    val icerikSorgusu: String = "",
+    val icerikAraniyor: Boolean = false
 )
 
 data class AcikPdf(val notId: String, val baslik: String, val dosya: String)
@@ -86,8 +93,11 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
                     mesaj = "Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.") }
                 return@launch
             }
-            repo.notPaylas(gonderilecek.copy(bolumId = profil.bolumId), baytlar)
-            _durum.update { it.copy(yukleniyor = false, mesaj = "Not ve PDF paylaşıldı") }
+            // Hafta 5: sunucu PDF'i yeniden doğrular ve metnini çıkarır
+            val kayit = repo.notPaylas(gonderilecek.copy(bolumId = profil.bolumId), baytlar)
+            val mesaj = if (kayit.icerikVar) "Not paylaşıldı. PDF sunucuda doğrulandı ve aranabilir."
+                else "Not paylaşıldı. PDF'te aranabilir metin bulunamadı (taranmış olabilir)."
+            _durum.update { it.copy(yukleniyor = false, mesaj = mesaj) }
             yenile(); basarili()
         } catch (e: CancellationException) {
             throw e
@@ -131,6 +141,48 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
             throw e
         } catch (e: Exception) {
             _durum.update { it.copy(mesaj = "PDF kaydedilemedi") }
+        }
+    }
+
+    private var aramaIsi: Job? = null
+
+    /**
+     * Hafta 5: PDF içinde tam metin arama. Her tuş vuruşunda değil, yazma 350 ms durunca sunucuya gider.
+     * Hata olursa (ör. internet yok) sessiz kalınır; cihazdaki künye araması çalışmaya devam eder.
+     */
+    fun icerikAra(sorgu: String) {
+        aramaIsi?.cancel()
+        val q = sorgu.trim()
+        if (q.length < 2) {
+            _durum.update { it.copy(icerikSonuclari = emptyMap(), icerikSorgusu = q, icerikAraniyor = false) }
+            return
+        }
+        aramaIsi = viewModelScope.launch {
+            delay(350)
+            _durum.update { it.copy(icerikAraniyor = true) }
+            try {
+                val sonuc = repo.icerikAra(q).associate { it.id to it.alinti }
+                _durum.update { it.copy(icerikSonuclari = sonuc, icerikSorgusu = q, icerikAraniyor = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _durum.update { it.copy(icerikSonuclari = emptyMap(), icerikSorgusu = q, icerikAraniyor = false) }
+            }
+        }
+    }
+
+    /** Hafta 5 / hoca isteği 3: notu (künye + açıklama) PDF olarak kullanıcının seçtiği yere yazar */
+    fun pdfeAktar(not: Not, hedef: Uri) = viewModelScope.launch {
+        try {
+            withContext(Dispatchers.IO) {
+                getApplication<Application>().contentResolver.openOutputStream(hedef)?.use { PdfAktarici.yaz(not, it) }
+                    ?: error("Kaydedilemedi")
+            }
+            _durum.update { it.copy(mesaj = "Not PDF olarak kaydedildi") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(mesaj = "PDF oluşturulamadı") }
         }
     }
 

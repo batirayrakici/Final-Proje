@@ -26,7 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -34,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.notkoprusu.*
 import com.example.notkoprusu.R
+import com.example.notkoprusu.data.Alinti
 import com.example.notkoprusu.data.Dogrulama
+import com.example.notkoprusu.data.PdfAktarim
 import com.example.notkoprusu.data.NotArama
 import com.example.notkoprusu.data.PdfDosya
 import com.example.notkoprusu.data.PdfKurallari
@@ -160,7 +165,8 @@ fun GirisEkrani(
 @Composable
 fun NotlarEkrani(
     durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit,
-    yenile: () -> Unit = {}, pdfAc: (Not) -> Unit = {}
+    yenile: () -> Unit = {}, pdfAc: (Not) -> Unit = {},
+    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> }
 ) {
     // Çekirdek özellik 2: arama + dönem + harf notu filtresi (rememberSaveable: döndürünce kaybolmaz)
     var arama by rememberSaveable { mutableStateOf("") }
@@ -168,8 +174,11 @@ fun NotlarEkrani(
     var secilenHarf by rememberSaveable { mutableStateOf<String?>(null) }
     val donemler = remember(durum.notlar) { durum.notlar.map { NotArama.normalDonem(it.donem) }.distinct().sorted() }
     val harfler = remember(durum.notlar) { Dogrulama.HARFLER.filter { h -> durum.notlar.any { it.harfNotu == h } } }
-    val liste = remember(durum.notlar, arama, secilenDonem, secilenHarf) {
-        NotArama.uygula(durum.notlar, arama, secilenDonem, secilenHarf)
+    // Hafta 5: PDF içinde tam metin arama (sunucu). Sonuç ekrandaki sorguya aitse kullanılır.
+    LaunchedEffect(arama) { icerikAra(arama) }
+    val sunucuEslesen = if (durum.icerikSorgusu == arama.trim()) durum.icerikSonuclari else emptyMap()
+    val liste = remember(durum.notlar, arama, secilenDonem, secilenHarf, sunucuEslesen) {
+        NotArama.uygula(durum.notlar, arama, secilenDonem, secilenHarf, sunucuEslesen.keys)
     }
     val filtreVar = arama.isNotBlank() || secilenDonem != null || secilenHarf != null
 
@@ -207,7 +216,7 @@ fun NotlarEkrani(
                     OutlinedTextField(
                         value = arama, onValueChange = { arama = it.take(40) }, singleLine = true, shape = Sekil,
                         colors = alanRenkleri(),
-                        placeholder = { Text("Ders, hoca veya başlık ara", color = Gri) },
+                        placeholder = { Text("Ders, hoca, başlık veya PDF içinde ara", color = Gri) },
                         trailingIcon = { if (arama.isNotEmpty()) TextButton(onClick = { arama = "" }) { Text("Temizle", color = Lacivert) } },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
                     )
@@ -228,7 +237,8 @@ fun NotlarEkrani(
                 }
                 if (filtreVar && durum.notlar.isNotEmpty()) item(key = "sayac") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${liste.size} / ${durum.notlar.size} not", color = Gri, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text("${liste.size} / ${durum.notlar.size} not" + if (durum.icerikAraniyor) " · PDF'lerde aranıyor…" else "",
+                            color = Gri, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { arama = ""; secilenDonem = null; secilenHarf = null }) {
                             Text("Filtreleri temizle", color = Lacivert, fontSize = 13.sp)
                         }
@@ -249,7 +259,10 @@ fun NotlarEkrani(
                 } else if (bosMesaj != null) item(key = "bos") {
                     Text(bosMesaj, Modifier.fillMaxWidth().padding(32.dp), color = Gri, textAlign = TextAlign.Center)
                 } else items(liste, key = { it.id }) { n ->
-                    Box(Modifier.padding(horizontal = 16.dp)) { NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc) }
+                    Box(Modifier.padding(horizontal = 16.dp)) {
+                        NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc,
+                            alinti = sunucuEslesen[n.id], aktar = aktar)
+                    }
                 }
             }
             ExtendedFloatingActionButton(
@@ -281,8 +294,16 @@ private fun Rozet(yazi: String) {
     ) { Text(yazi, color = Yesil, fontSize = 13.sp, fontWeight = FontWeight.Medium) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NotKarti(n: Not, aciliyor: Boolean = false, pdfAc: ((Not) -> Unit)? = null, sil: (() -> Unit)? = null) {
+private fun NotKarti(
+    n: Not, aciliyor: Boolean = false, pdfAc: ((Not) -> Unit)? = null,
+    alinti: String? = null, aktar: ((Not, Uri) -> Unit)? = null, sil: (() -> Unit)? = null
+) {
+    // Hafta 5 / hoca isteği 3: notu PDF olarak dışa aktarma; kullanıcı kaydedeceği yeri seçer
+    val aktarici = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) aktar?.invoke(n, uri)
+    }
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Kenar)
@@ -292,10 +313,31 @@ private fun NotKarti(n: Not, aciliyor: Boolean = false, pdfAc: ((Not) -> Unit)? 
                 Text(n.baslik, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Lacivert)
                 Text("${n.dersAdi} · ${n.hocaAdi} · ${NotArama.normalDonem(n.donem)}", color = Gri, fontSize = 13.sp)
                 Text("${n.sayfaSayisi} sayfa" + if (n.dosyaYolu != null) " · PDF" else "", color = Gri, fontSize = 13.sp)
-                Row {
+                // Hafta 5: eşleşme PDF'in içindeyse aranan kelime kalın gösterilir
+                if (alinti != null) Text(
+                    buildAnnotatedString {
+                        append("PDF içinde: …")
+                        Alinti.parcala(alinti).forEach { (parca, vurgu) ->
+                            if (vurgu) withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Lacivert)) { append(parca) }
+                            else append(parca)
+                        }
+                        append("…")
+                    },
+                    color = Gri, fontSize = 13.sp,
+                    modifier = Modifier.background(AlanZemin, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                // Taranmış (resim) PDF'te metin çıkmaz; içerik aramasında bulunamayacağı açıkça söylenir
+                if (n.dosyaYolu != null && !n.icerikVar)
+                    Text("PDF içinde aranabilir metin yok", color = Gri, fontSize = 12.sp)
+                if (!n.aciklama.isNullOrBlank())
+                    Text(n.aciklama, color = Lacivert, fontSize = 13.sp, maxLines = 3)
+                FlowRow {
                     // Kısıt: PDF'i olan notta indirip görüntüleme
                     if (n.dosyaYolu != null && pdfAc != null) TextButton(onClick = { pdfAc(n) }, enabled = !aciliyor) {
                         Text(if (aciliyor) "PDF indiriliyor…" else "PDF'i aç", color = Mavi, fontWeight = FontWeight.Bold)
+                    }
+                    if (aktar != null) TextButton(onClick = { aktarici.launch(PdfAktarim.dosyaAdi(n)) }) {
+                        Text("PDF'e aktar", color = Mavi, fontWeight = FontWeight.Bold)
                     }
                     if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Color(0xFFB3261E)) }
                 }
@@ -315,6 +357,7 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit
     var harf by rememberSaveable { mutableStateOf("") }
     var baslik by rememberSaveable { mutableStateOf("") }
     var hedef by rememberSaveable { mutableStateOf("") }
+    var aciklama by rememberSaveable { mutableStateOf("") }   // Hafta 5: isteğe bağlı not metni
     // Kısıt: seçilen PDF (döndürmede kaybolmasın diye Uri metin olarak saklanır)
     var pdfUri by rememberSaveable { mutableStateOf<String?>(null) }
     var pdfDurum by remember { mutableStateOf<PdfSonuc?>(null) }
@@ -359,24 +402,37 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit
         }
 
         Secim("Hangi alt dönem görsün? *", hedef, "Seç", DONEMLER) { hedef = it }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Etiket("Açıklama (isteğe bağlı)")
+            OutlinedTextField(
+                aciklama, { aciklama = it.take(Dogrulama.MAX_ACIKLAMA) }, shape = Sekil, colors = alanRenkleri(),
+                placeholder = { Text("Örn. Vize konuları, çözümlü sorular var", color = Gri) },
+                minLines = 2, maxLines = 5, modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text("${aciklama.length} / ${Dogrulama.MAX_ACIKLAMA}", color = Gri) }
+            )
+        }
         AnaButon(if (durum.yukleniyor) "Yükleniyor…" else "Paylaş", !durum.yukleniyor && !inceleniyor && hedef.isNotEmpty() && gecerli != null) {
             gonder(Not(dersAdi = ders.trim(), hocaAdi = hoca.trim(), donem = donem.trim(), harfNotu = harf,
-                baslik = baslik.trim(), sayfaSayisi = gecerli?.sayfa ?: 0, hedefAltDonem = hedef), pdfUri?.let(Uri::parse))
+                baslik = baslik.trim(), sayfaSayisi = gecerli?.sayfa ?: 0, hedefAltDonem = hedef,
+                aciklama = aciklama.trim().ifEmpty { null }), pdfUri?.let(Uri::parse))
         }
-        Text("* işaretli alanlar zorunludur. Sayfa sayısı PDF'ten okunur. PDF yalnızca aynı bölümün seçtiğin alt dönemine açılır.",
+        Text("* işaretli alanlar zorunludur. Sayfa sayısı PDF'ten okunur ve sunucuda yeniden denetlenir. PDF yalnızca aynı bölümün seçtiğin alt dönemine açılır.",
             color = Gri, fontSize = 13.sp)
     }
 }
 
 @Composable
-fun BenimNotlarimEkrani(durum: UiDurum, pad: PaddingValues, sil: (Not) -> Unit, geri: () -> Unit, pdfAc: (Not) -> Unit = {}) {
+fun BenimNotlarimEkrani(
+    durum: UiDurum, pad: PaddingValues, sil: (Not) -> Unit, geri: () -> Unit, pdfAc: (Not) -> Unit = {},
+    aktar: (Not, Uri) -> Unit = { _, _ -> }
+) {
     Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(16.dp)) {
         TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
         Text("Paylaşımlarım", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
         if (durum.benimNotlarim.isEmpty()) Text("Henüz not paylaşmadın.", color = Gri, modifier = Modifier.padding(top = 16.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
             items(durum.benimNotlarim, key = { it.id }) { n ->
-                NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc) { sil(n) }
+                NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc, aktar = aktar) { sil(n) }
             }
         }
     }

@@ -5,12 +5,20 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.functions.Functions
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.util.UUID
 
 /** Hafta 2 mimarisindeki Repository katmanı: ViewModel Supabase'i doğrudan bilmez. */
@@ -19,10 +27,20 @@ class NotRepository {
         install(Auth)
         install(Postgrest)
         install(Storage)
+        install(Functions)   // Hafta 5: sunucuda PDF doğrulama + metin çıkarma
     }
     private val dosyalar get() = client.storage.from(BUCKET)
 
-    companion object { const val BUCKET = "not-dosyalari" }
+    companion object {
+        const val BUCKET = "not-dosyalari"
+        /** PDF metni (icerik) listeye çekilmez: büyük olabilir, aramayı sunucu yapar */
+        private val NOT_SUTUNLARI = Columns.list(
+            "id", "owner_id", "bolum_id", "ders_adi", "hoca_adi", "donem", "harf_notu", "harf_notu_beyan",
+            "baslik", "sayfa_sayisi", "hedef_alt_donem", "anonim", "olusturma_zamani", "dosya_yolu",
+            "aciklama", "icerik_var"
+        )
+        private val json = Json { ignoreUnknownKeys = true }
+    }
 
     val uid: String? get() = client.auth.currentUserOrNull()?.id
 
@@ -53,40 +71,53 @@ class NotRepository {
 
     /** Aynı bölümün, kullanıcının alt dönemini hedefleyen notları; en yeni üstte (RLS de aynı kuralı uygular) */
     suspend fun notlar(bolumId: String, altDonem: String): List<Not> =
-        client.from("notlar").select {
+        client.from("notlar").select(NOT_SUTUNLARI) {
             filter { eq("bolum_id", bolumId); eq("hedef_alt_donem", altDonem) }
             order("olusturma_zamani", Order.DESCENDING)
         }.decodeList<Not>()
 
     suspend fun benimNotlarim(): List<Not> {
         val id = uid ?: return emptyList()
-        return client.from("notlar").select {
+        return client.from("notlar").select(NOT_SUTUNLARI) {
             filter { eq("owner_id", id) }
             order("olusturma_zamani", Order.DESCENDING)
         }.decodeList<Not>()
     }
 
     /**
-     * Kısıt: önce PDF Storage'a "<uid>/<uuid>.pdf" yoluna yüklenir, sonra not satırı bu yolla eklenir.
-     * Not eklenemezse yüklenen dosya geri silinir (sahipsiz dosya kalmasın).
+     * Kısıt + Hafta 5: önce PDF Storage'a "<uid>/<uuid>.pdf" yoluna yüklenir, sonra "not-paylas"
+     * Edge Function'ı çağrılır. Fonksiyon PDF'in içini sunucuda açıp doğrular (imza, boyut,
+     * sayfa ≤ 30), metnini çıkarır ve notu kendisi yazar; uygulama tabloya doğrudan yazmaz.
+     * Fonksiyon reddederse dosyayı kendisi siler; ağ hatasında dosya burada silinir.
+     * @return sunucunun kaydettiği not (sayfa sayısı ve icerik_var sunucudan gelir)
      */
-    suspend fun notPaylas(not: Not, pdf: ByteArray) {
+    suspend fun notPaylas(not: Not, pdf: ByteArray): Not {
         val id = uid ?: error("Giriş yapılmamış")
         val hata = Dogrulama.notHatasi(not.dersAdi, not.hocaAdi, not.donem, not.harfNotu, not.baslik, not.sayfaSayisi)
         require(hata == null) { hata ?: "" }
+        require((not.aciklama?.length ?: 0) <= Dogrulama.MAX_ACIKLAMA) { "Açıklama en çok ${Dogrulama.MAX_ACIKLAMA} karakter olabilir" }
         require(pdf.size <= PdfKurallari.MAX_BAYT) { "Dosya çok büyük (en çok ${PdfKurallari.mb(PdfKurallari.MAX_BAYT)})" }
         val yol = "$id/${UUID.randomUUID()}.pdf"
         dosyalar.upload(yol, pdf) { upsert = false; contentType = ContentType.Application.Pdf }
         try {
-            client.from("notlar").insert(
-                YeniNot(id, not.bolumId, not.dersAdi, not.hocaAdi, NotArama.normalDonem(not.donem), not.harfNotu,
-                    true, not.baslik, not.sayfaSayisi, not.hedefAltDonem, not.anonim, yol)
+            val yanit = client.functions.invoke(
+                "not-paylas",
+                PaylasIstegi(yol, not.dersAdi, not.hocaAdi, NotArama.normalDonem(not.donem), not.harfNotu,
+                    not.baslik, not.hedefAltDonem, not.aciklama?.trim()?.ifEmpty { null })
             )
+            return json.decodeFromString<Not>(yanit.bodyAsText())
         } catch (e: Exception) {
             try { dosyalar.delete(yol) } catch (_: Exception) { }
             throw e
         }
     }
+
+    /**
+     * Hafta 5: tam metin arama. Sunucudaki not_ara() künyede ve PDF metninde arar;
+     * RLS (bölüm + alt dönem) aynen geçerlidir.
+     */
+    suspend fun icerikAra(sorgu: String): List<AramaSonucu> =
+        client.postgrest.rpc("not_ara", buildJsonObject { put("sorgu", sorgu) }).decodeList<AramaSonucu>()
 
     /** PDF'i indirir; erişim Storage RLS ile bölüm + hedef alt dönemle sınırlıdır */
     suspend fun pdfIndir(yol: String): ByteArray = dosyalar.downloadAuthenticated(yol)

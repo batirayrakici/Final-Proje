@@ -28,31 +28,39 @@ data class Not(
     val anonim: Boolean = true,
     @SerialName("olusturma_zamani") val olusturmaZamani: String? = null,
     /** Kısıt: notun PDF'i Storage'da "<sahip uid>/<uuid>.pdf"; eski notlarda null */
-    @SerialName("dosya_yolu") val dosyaYolu: String? = null
+    @SerialName("dosya_yolu") val dosyaYolu: String? = null,
+    /** Hafta 5: paylaşanın yazdığı kısa not metni; "PDF'e aktar" çıktısında yer alır */
+    val aciklama: String? = null,
+    /** Hafta 5: sunucu PDF'ten aranabilir metin çıkarabildi mi? (taranmış PDF'te false) */
+    @SerialName("icerik_var") val icerikVar: Boolean = false
 )
 
-/** Eklerken id ve zaman sunucuda üretilir; bu yüzden ayrı sınıf */
+/**
+ * Hafta 5: "not-paylas" Edge Function'ına giden istek. Bölüm, sahip ve sayfa sayısı
+ * gönderilmez; sunucu bunları oturumdan, profilden ve PDF'in kendisinden alır.
+ */
 @Serializable
-data class YeniNot(
-    @SerialName("owner_id") val ownerUid: String,
-    @SerialName("bolum_id") val bolumId: String,
+data class PaylasIstegi(
+    @SerialName("dosya_yolu") val dosyaYolu: String,
     @SerialName("ders_adi") val dersAdi: String,
     @SerialName("hoca_adi") val hocaAdi: String,
     val donem: String,
     @SerialName("harf_notu") val harfNotu: String,
-    @SerialName("harf_notu_beyan") val harfNotuBeyan: Boolean = true,
     val baslik: String,
-    @SerialName("sayfa_sayisi") val sayfaSayisi: Int,
     @SerialName("hedef_alt_donem") val hedefAltDonem: String,
-    val anonim: Boolean = true,
-    @SerialName("dosya_yolu") val dosyaYolu: String? = null
+    val aciklama: String? = null
 )
+
+/** Hafta 5: not_ara() sonucu. alinti: eşleşme PDF metnindeyse ⟦ ⟧ işaretli kısa parça */
+@Serializable
+data class AramaSonucu(val id: String, val alinti: String? = null)
 
 object Dogrulama {
     val HARFLER = listOf("AA", "BA", "BB", "CB", "CC", "DC", "DD", "FF")
     const val MAX_SAYFA = 30
     const val MAX_BASLIK = 80
     const val MAX_ALAN = 60
+    const val MAX_ACIKLAMA = 500
     /** "2025 Güz", "2026 bahar" gibi: 4 haneli yıl + Güz/Bahar/Yaz */
     private val DONEM_DESENI = Regex("^(19|20)\\d{2}\\s+(güz|bahar|yaz)$", RegexOption.IGNORE_CASE)
 

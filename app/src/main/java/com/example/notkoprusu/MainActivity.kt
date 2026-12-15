@@ -47,10 +47,11 @@ class MainActivity : ComponentActivity() {
                     } else when (ekran) {
                         Ekran.NOTLAR -> NotlarEkrani(durum, pad,
                             paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, cikis = vm::cikis,
-                            yenile = vm::yenile, pdfAc = vm::pdfAc)
+                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar)
                         Ekran.PAYLAS -> PaylasEkrani(durum, pad,
                             gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR })
-                        Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc)
+                        Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc,
+                            aktar = vm::pdfeAktar)
                     }
                 }
             }
