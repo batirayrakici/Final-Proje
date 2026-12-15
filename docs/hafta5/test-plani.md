@@ -1,0 +1,29 @@
+# NotKöprüsü – Hafta 5 test planı
+
+Sürüm: 6 (0.6.0). Ortam: Android Studio emülatörü (Medium Phone, 5554), Supabase projesi `lyrynuiqwaaemfvyzhmz`.
+"Gerçek sonuç" sütunu yalnızca gerçekten denenenleri içerir; denenmemiş satır "BEKLİYOR" diye işaretlidir.
+
+| # | Senaryo | Adımlar | Beklenen sonuç | Gerçek sonuç | Durum |
+|---|---|---|---|---|---|
+| 1 | Geçerli PDF ile paylaşma | Paylaş → 5 sayfalık PDF seç → formu doldur → Paylaş | Not kaydolur; sayfa sayısı PDF'ten okunur; sunucu metni çıkarır | Not kaydoldu; `sayfa_sayisi` 5, `icerik_var` true, 5.844 karakter metin, açıklama kayıtlı (15.12.2026 22:19) | GEÇTİ |
+| 2 | PDF içinde arama | Notlar → "karmaşıklık" ara | PDF içinde geçen kelimeyle not bulunur, alıntıda kelime kalın görünür | İlk denemede 0 sonuç: test notu başka alt dönemi hedefliyordu (bkz. hata 2). Doğru alt dönemle: not bulundu, ama "ı" içeren kelimede vurgu çıkmadı (bkz. hata 1). Düzeltmeden sonra "…sıralama, **karmaşıklık**…" | GEÇTİ (2 hata bulundu) |
+| 3 | Notu PDF'e aktarma | Kart → PDF'e aktar → Kaydet → dosyayı aç | Künye (ders, hoca, dönem, harf notu beyan, sayfa, hedef, tarih, not metni) içeren PDF oluşur | "Nots - NotKöprüsü.pdf" 51,69 kB oluştu; tüm alanlar doğru; açıklama yoksa "Paylaşan açıklama yazmamış." | GEÇTİ |
+| 4 | Sayfa sınırı (35 sayfa) | PDF seç → cok-sayfali-35.pdf | Reddedilir, açıklayıcı mesaj | "PDF 35 sayfa; en çok 30 sayfa yüklenebilir" | GEÇTİ |
+| 5 | Yanlış dosya türü | PDF seç → foto.png | Reddedilir | "Yalnızca PDF yüklenebilir (seçilen dosya: image/png)" | GEÇTİ |
+| 6 | Boyut sınırı (16 MB) | PDF seç → buyuk-16mb.pdf | Reddedilir | "Dosya çok büyük: 15,8 MB (en çok 10,0 MB)" | GEÇTİ |
+| 7 | Boş sonuç | Arama kutusuna eşleşmeyen alt dönemle "karmaşıklık" | "Aramana uyan not bulunamadı" ve "0 / 6 not" | Aynen görüldü | GEÇTİ |
+| 8 | Metni çıkarılmamış eski not | Eski "Vize ozeti PDF" kartı | "PDF içinde aranabilir metin yok" yazar | Aynen görüldü (15.12.2026 22:19). Ama bu notun PDF'inde aslında metin var (bkz. hata 3) | GEÇTİ (hata 3 bulundu) |
+| 9 | Dosyanın PDF'ini görüntüleme | Kart → PDF'i aç | PDF indirilir ve uygulama içinde gösterilir | 5 sayfa yüklendi, "Cihaza kaydet" görünüyor | GEÇTİ |
+| 10 | Bölüm ve alt dönem izolasyonu (RLS) | Sunucuda başka bölüm / başka alt dönem hesabıyla `not_ara` | Başka dönem/bölüm notu göremez | Hafta 5 DB testinde: aynı alt dönem alıntıyı gördü; farklı alt dönem ve farklı bölüm hiçbir şey görmedi | GEÇTİ |
+| 11 | Ağ yok (uçak modu) | Uçak modunda aç / paylaş | Çökmez, anlamlı mesaj | Hafta 4'te denendi (Hafta 4 raporu Ek C); sürüm 6'da yeniden denenecek | BEKLİYOR |
+| 12 | Ekran döndürme | Aramayla yatay çevir | Arama ve filtre korunur | Hafta 4'te denendi (Ek B); sürüm 6'da yeniden denenecek | BEKLİYOR |
+| 13 | **Gerçek Android cihaz** | Arkadaşın telefonunda 6. sürümü güncelle, paylaş, ara | Emülatörle aynı | Sürüm 6 Play incelemesinde; telefon ekran görüntüsü bekleniyor | BEKLİYOR |
+| 14 | İzin reddi | — | — | Uygulama özel izin istemiyor (dosya sistem seçicisiyle seçiliyor); bu senaryo uygulanamaz | UYGULANAMAZ |
+
+## Hata listesi (önem sırasıyla)
+
+| Sıra | Hata | Önem | Durum |
+|---|---|---|---|
+| 1 | `not_ara`: "ı" içeren kelimede ("karmaşıklık") eşleşme bulunuyor ama alıntıda kalın vurgu çıkmıyor. Sebep: sorgu `tr_katla` ile katlanıyor (ı→i), alıntı özgün metinden üretiliyor | Orta | Düzeltildi: `supabase/migrations/20261215_hafta5_alinti_vurgu_duzeltme.sql`, commit c653c9e. Sunucuda tekrar denendi |
+| 2 | Başka alt dönemi hedefleyerek paylaşınca "Not paylaşıldı" deniyor ama not paylaşanın Notlar ekranında çıkmıyor; kullanıcı notu kaybettiğini sanıyor (testte ben de yanlış yorumladım) | Orta | AÇIK |
+| 3 | Sunucu doğrulaması eklenmeden önce paylaşılan eski notlarda PDF metni yok: kartta "PDF içinde aranabilir metin yok" yazıyor, oysa PDF'te metin var | Düşük | AÇIK |
