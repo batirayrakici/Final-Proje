@@ -59,4 +59,19 @@ class Hafta5Test {
 
     @Test fun dosyaAdindanSorunluKarakterlerAtilir() =
         assertEquals("Vize özeti 12 - NotKöprüsü.pdf", PdfAktarim.dosyaAdi(Not(baslik = "Vize/özeti: *12*")))
+
+    // Hata 2: başka alt dönemi hedefleyen paylaşım, paylaşana "Notlar'da çıkmaz" diye söylenir
+    @Test fun baskaAltDonemeGidenPaylasimdaUyariVar() {
+        val m = PaylasimMesaji.olustur(true, "2. sınıf Güz", "2. sınıf Bahar")
+        assertTrue(m.contains("2. sınıf Güz"))
+        assertTrue(m.contains("Paylaşımlarım"))
+    }
+
+    @Test fun kendiAltDonemineGidenPaylasimdaUyariYok() =
+        assertEquals("Not paylaşıldı. PDF sunucuda doğrulandı ve aranabilir.",
+            PaylasimMesaji.olustur(true, "2. sınıf Bahar", "2. sınıf bahar"))
+
+    @Test fun metinYoksaMesajBunuSoyler() =
+        assertTrue(PaylasimMesaji.olustur(false, "2. sınıf Bahar", "2. sınıf Bahar").contains("aranabilir metin bulunamadı"))
 }
+

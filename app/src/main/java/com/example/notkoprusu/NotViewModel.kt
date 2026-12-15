@@ -95,8 +95,7 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
             }
             // Hafta 5: sunucu PDF'i yeniden doğrular ve metnini çıkarır
             val kayit = repo.notPaylas(gonderilecek.copy(bolumId = profil.bolumId), baytlar)
-            val mesaj = if (kayit.icerikVar) "Not paylaşıldı. PDF sunucuda doğrulandı ve aranabilir."
-                else "Not paylaşıldı. PDF'te aranabilir metin bulunamadı (taranmış olabilir)."
+            val mesaj = PaylasimMesaji.olustur(kayit.icerikVar, gonderilecek.hedefAltDonem, profil.altDonem)
             _durum.update { it.copy(yukleniyor = false, mesaj = mesaj) }
             yenile(); basarili()
         } catch (e: CancellationException) {
