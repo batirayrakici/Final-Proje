@@ -25,6 +25,13 @@ Haftalık raporlardaki AI günlüğü satırlarının tek yerde toplanmış hâl
 | 4 | Test bulgusu | Döndürme ve offline testi | AI kodunda 2 yeni hata: dönem "2026 bahar"/"2026 Bahar" iki çip; offline paylaşımda "profil eksik, yeniden kayıt ol" | İkisi düzeltildi ve aynı testle doğrulandı (commit `5877957`, `dbf1ff9`) | Hatalar yalnız gerçek denemede ortaya çıktı |
 | 4 | AI'ın kendi işlem hatası | Arama demosu için deneme notu ekle | Sorgu, notları yalnız benim değil 3 hesabın hepsine yazdı | Fark edilince diğer 2 hesaptaki 8 not silindi; deneme notları yalnız benim hesabımda, başlıkları "(deneme)" | Başkasının hesabına veri yazılmamalı |
 | 4 | Play | Sürüm kodunu artırıp yeni imzalı AAB | versionCode 3, versionName 0.4.0 | Keystore şifresini kendim girdim; AAB'yi Play dahili teste yükledim | Kılavuz: her hafta güncel sürüm iç testte |
+| 5 | Play | Kapalı test formlarını (derecelendirme, hedef kitle, veri güvenliği) doldur | Form cevapları ve mağaza metinleri (`docs/kapali-test-rehberi.md`) | Formları kendim doldurdum; hedef kitleyi 18+ seçtim; AI'ın yazdığı mağaza metnini uygulamada olan özelliklere göre bıraktım | Kılavuz: olmayan özelliği vaat etmek Play politikasına aykırı |
+| 5 | Mağaza | Mağaza ekran görüntüleri | 9:19 oranlı ekranlar | Play en çok 2:1 oranı kabul etti, ekranlar reddedildi; temiz görüntüleri 1080×1920'ye yerleştirip yükledim | Play ekran görüntüsü oran kuralı |
+| 5 | Hoca özelliği 1 | PDF içinde tam metin arama | Postgres Türkçe tam metin arama (`icerik` sütunu, `not_ara`) | Önerisini kabul ettim: OCR yok, taranmış PDF'te kartta "PDF içinde aranabilir metin yok" yazar | 6 haftalık sürede OCR kapsam dışı; arama RLS ile sınırlı kalır |
+| 5 | Hoca özelliği 2 | Sunucuda PDF doğrulama | `not-paylas` Edge Function (tip, boyut, sayfa sayısı, metin çıkarma) | Emülatörde uçtan uca denedim: not sunucuda 5 sayfa ve 5.844 karakter metinle kaydoldu | İstemci denetimi atlatılabilir; sunucu ikinci katman |
+| 5 | Hoca özelliği 3 | Notu PDF'e aktar | `PdfAktarici` (künye + açıklama, A4) | Emülatörde aktarıp çıkan PDF'i açtım; künye alanları doğru | Hoca: ders, hoca, harf notu ve metin içermeli |
+| 5 | Test | PDF içi aramayı emülatörde sına | `not_ara` fonksiyonu | "karmaşıklık" aramasında not bulundu ama kalın vurgu yoktu; ı'lı kelime hatasını bulup düzelttim | Sorgu katlanmış, alıntı özgün metinden üretiliyordu |
+| 5 | Güvenlik | Eski notların metnini çıkaracak tek seferlik fonksiyon | Kimlik doğrulaması olmayan bir Edge Function | Dağıtım güvenlik denetiminde durdu; fonksiyonu dağıtmadım | Kimliksiz fonksiyon herkese açık olurdu |
 
 ## AI'ın yanlış / zayıf çıktıları
 - Hafta 2, rakip araştırması: sonuçlarda App Store ve mağaza dışı sayfalar vardı; VayeApp ve Binotat'ın Google Play karşılığı doğrulanamadı, tabloya alınmadı.
@@ -36,3 +43,5 @@ Haftalık raporlardaki AI günlüğü satırlarının tek yerde toplanmış hâl
 - Hafta 4, hata yönetimi (commit `29f43de`): ağ hatası boş liste gibi görünüyordu; `catch (Exception)` coroutine iptalini de yutuyordu; profil her yenilemede yeniden çekiliyordu.
 - Hafta 4, test bulguları (commit `5877957`, `dbf1ff9`): dönem büyük/küçük harfe duyarlı gruplanıyordu; offline paylaşımda yanıltıcı "profil eksik" mesajı.
 - Hafta 4, AI'ın veritabanı işlemi: deneme notları 3 hesaba birden yazıldı, diğer 2 hesaptakiler hemen silindi.
+- Hafta 5, `not_ara` vurgusu (commit `c653c9e`): sorgu `tr_katla` ile katlanıyor (ı→i) ama alıntı özgün metinden üretiliyordu; "karmaşıklık" bulunuyor, kalın gösterilmiyordu. Sunucuda "…sıralama, ⟦karmaşıklık⟧…" çıktısıyla doğrulandı.
+- Hafta 5, kimliksiz fonksiyon: AI eski notları dizinlemek için doğrulamasız (`verify_jwt = false`) bir Edge Function önerdi. Güvenlik denetimi dağıtımı durdurdu; dağıtılmadı.
