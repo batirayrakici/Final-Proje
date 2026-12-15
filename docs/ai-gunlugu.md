@@ -32,6 +32,9 @@ Haftalık raporlardaki AI günlüğü satırlarının tek yerde toplanmış hâl
 | 5 | Hoca özelliği 3 | Notu PDF'e aktar | `PdfAktarici` (künye + açıklama, A4) | Emülatörde aktarıp çıkan PDF'i açtım; künye alanları doğru | Hoca: ders, hoca, harf notu ve metin içermeli |
 | 5 | Test | PDF içi aramayı emülatörde sına | `not_ara` fonksiyonu | "karmaşıklık" aramasında not bulundu ama kalın vurgu yoktu; ı'lı kelime hatasını bulup düzelttim | Sorgu katlanmış, alıntı özgün metinden üretiliyordu |
 | 5 | Güvenlik | Eski notların metnini çıkaracak tek seferlik fonksiyon | Kimlik doğrulaması olmayan bir Edge Function | Dağıtım güvenlik denetiminde durdu; fonksiyonu dağıtmadım | Kimliksiz fonksiyon herkese açık olurdu |
+| 5 | Hata düzeltme | Başka alt dönemi hedefleyen paylaşımda kullanıcı notu kaybolmuş sanıyor | `PaylasimMesaji` (mesaj ve 3 birim test) | Emülatörde "2. sınıf Güz"e paylaştım, uyarı mesajı göründü; test notunu sildim (commit `46205a6`) | Mesaj "Notlar'da çıkmaz" demiyordu |
+| 5 | Geri bildirim | Testçi: "renkler gözümü alıyor, gece modu gelmeli" | Açık/koyu palet, sistem temasını izleme, Notlar ekranında Koyu/Açık mod düğmesi | Emülatörde koyu ve açık modu, Paylaş formunu denedim; metin/zemin kontrastlarını sayıyla kontrol ettirdim, hepsi ≥ 4,5:1 (commit `314adda`, `f22183e`) | Kılavuz: en az 1 geri bildirim uygulamaya yansımalı |
+| 5 | Gerçek cihaz | Arkadaşın telefonundan ekran görüntüsü | Durum çubuğu simgelerinin açık sarı zeminde okunmadığının tespiti ve düzeltmesi | Düzeltme `isAppearanceLightStatusBars` ile yapıldı (commit `314adda`); telefonda yeniden doğrulama bekliyor | Hata yalnız Android 15+ gerçek cihazda görünüyordu, emülatörde yoktu |
 
 ## AI'ın yanlış / zayıf çıktıları
 - Hafta 2, rakip araştırması: sonuçlarda App Store ve mağaza dışı sayfalar vardı; VayeApp ve Binotat'ın Google Play karşılığı doğrulanamadı, tabloya alınmadı.
@@ -45,3 +48,5 @@ Haftalık raporlardaki AI günlüğü satırlarının tek yerde toplanmış hâl
 - Hafta 4, AI'ın veritabanı işlemi: deneme notları 3 hesaba birden yazıldı, diğer 2 hesaptakiler hemen silindi.
 - Hafta 5, `not_ara` vurgusu (commit `c653c9e`): sorgu `tr_katla` ile katlanıyor (ı→i) ama alıntı özgün metinden üretiliyordu; "karmaşıklık" bulunuyor, kalın gösterilmiyordu. Sunucuda "…sıralama, ⟦karmaşıklık⟧…" çıktısıyla doğrulandı.
 - Hafta 5, kimliksiz fonksiyon: AI eski notları dizinlemek için doğrulamasız (`verify_jwt = false`) bir Edge Function önerdi. Güvenlik denetimi dağıtımı durdurdu; dağıtılmadı.
+- Hafta 5, test yönergesi: AI offline testi için "aşağı çekip yenile" dedi; uygulamada çekerek yenileme yok. Kodda baktım, doğru yol uygulamayı yeniden açmak ve "Tekrar dene" düğmesiydi.
+- Hafta 5, rapor taslağı: AI taslakta sürüm 6'nın "incelemeye gönderildiğini" yazdı, ama gönderildiğini görmemişti. Kanıtı olan ifadeyle ("Alpha'ya yüklendi, 16.12.2026 00:50") değiştirildi.
