@@ -16,7 +16,7 @@ Sürüm: 6 (0.6.0). Ortam: Android Studio emülatörü (Medium Phone, 5554), Sup
 | 9 | Dosyanın PDF'ini görüntüleme | Kart → PDF'i aç | PDF indirilir ve uygulama içinde gösterilir | 5 sayfa yüklendi, "Cihaza kaydet" görünüyor | GEÇTİ |
 | 10 | Bölüm ve alt dönem izolasyonu (RLS) | Sunucuda başka bölüm / başka alt dönem hesabıyla `not_ara` | Başka dönem/bölüm notu göremez | Hafta 5 DB testinde: aynı alt dönem alıntıyı gördü; farklı alt dönem ve farklı bölüm hiçbir şey görmedi | GEÇTİ |
 | 11 | Ağ yok (uçak modu) | Uçak modunda aç / paylaş | Çökmez, anlamlı mesaj | Wi-Fi ve hücresel veri kapalıyken uygulama kapatılıp açıldı (16.12.2026 10:14, sürüm 7): çökmedi; "İnternet bağlantısı yok. Bağlantı gelince tekrar dene." kutusu ve "Tekrar dene" düğmesi çıktı, liste yerinde "Notlar şu an gösterilemiyor." yazdı. Bağlantı açılıp "Tekrar dene"ye basılınca liste geri geldi (10:15) | GEÇTİ |
-| 12 | Ekran döndürme | Aramayla yatay çevir | Arama ve filtre korunur | Hafta 4'te denendi (Ek B); sürüm 6'da yeniden denenecek | BEKLİYOR |
+| 12 | Ekran döndürme | Aramayla yatay çevir | Arama ve filtre korunur | "ağaç" aranıp ekran yatay çevrildi (16.12.2026 10:16, sürüm 7): çökmedi, arama kutusunda "ağaç" ve "2 / 7 not" sonucu korundu, PDF içi alıntı ve kalın vurgu yerinde | GEÇTİ |
 | 13 | **Gerçek Android cihaz** | Arkadaşın telefonunda 6. sürümü güncelle, paylaş, ara | Emülatörle aynı | Sürüm 6 Play incelemesinde; telefon ekran görüntüsü bekleniyor | BEKLİYOR |
 | 14 | İzin reddi | — | — | Uygulama özel izin istemiyor (dosya sistem seçicisiyle seçiliyor); bu senaryo uygulanamaz | UYGULANAMAZ |
 
