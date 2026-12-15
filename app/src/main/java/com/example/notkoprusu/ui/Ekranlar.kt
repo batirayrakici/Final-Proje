@@ -53,10 +53,6 @@ private val BOLUMLER = listOf("Bilgisayar Mühendisliği", "Elektrik-Elektronik 
 private val DONEMLER = listOf("1. sınıf Güz", "1. sınıf Bahar", "2. sınıf Güz", "2. sınıf Bahar")
 
 // Figma tasarımındaki ek renkler
-private val AlanZemin = Color(0xFFFFF7D6)
-private val Kenar = Color(0xFFDDE1E6)
-private val Yesil = Color(0xFF2E7D32)
-private val YesilZemin = Color(0xFFE1F0E1)
 private val Mavi = Color(0xFF2F6DB5)
 private val KoyuSari = Color(0xFF3D3318)
 private val Sekil = RoundedCornerShape(14.dp)
@@ -138,7 +134,7 @@ fun GirisEkrani(
     ) {
         Spacer(Modifier.height(16.dp))
         // Uygulama logosu (Figma "Logo" sayfası): lacivert zemin + köprülü defter
-        Box(Modifier.size(84.dp).background(Lacivert, RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(84.dp).background(Color(0xFF1E3A4C), RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = "NotKöprüsü logosu",
                 modifier = Modifier.size(120.dp))
         }
@@ -198,11 +194,11 @@ fun NotlarEkrani(
         durum.listeHatasi?.let { hata ->
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                    .background(Color(0xFFFDECEA), Sekil).border(1.dp, Color(0xFFF5C2BE), Sekil)
+                    .background(HataZemin, Sekil).border(1.dp, HataKenar, Sekil)
                     .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(hata, Modifier.weight(1f), color = Color(0xFF8C1D18), fontSize = 14.sp)
+                Text(hata, Modifier.weight(1f), color = HataYazi, fontSize = 14.sp)
                 TextButton(onClick = yenile, enabled = !durum.listeYukleniyor) {
                     Text(if (durum.listeYukleniyor) "Deneniyor…" else "Tekrar dene", color = Lacivert, fontWeight = FontWeight.Bold)
                 }
@@ -279,7 +275,7 @@ private fun Cip(yazi: String, secili: Boolean, tikla: () -> Unit) {
     FilterChip(
         selected = secili, onClick = tikla, label = { Text(yazi) }, shape = RoundedCornerShape(50),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.White, labelColor = Lacivert,
+            containerColor = Kart, labelColor = Lacivert,
             selectedContainerColor = Mavi, selectedLabelColor = Color.White
         ),
         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = secili, borderColor = Kenar, selectedBorderColor = Mavi)
@@ -306,7 +302,7 @@ private fun NotKarti(
     }
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Kenar)
+        colors = CardDefaults.cardColors(containerColor = Kart), border = BorderStroke(1.dp, Kenar)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -334,12 +330,12 @@ private fun NotKarti(
                 FlowRow {
                     // Kısıt: PDF'i olan notta indirip görüntüleme
                     if (n.dosyaYolu != null && pdfAc != null) TextButton(onClick = { pdfAc(n) }, enabled = !aciliyor) {
-                        Text(if (aciliyor) "PDF indiriliyor…" else "PDF'i aç", color = Mavi, fontWeight = FontWeight.Bold)
+                        Text(if (aciliyor) "PDF indiriliyor…" else "PDF'i aç", color = Baglanti, fontWeight = FontWeight.Bold)
                     }
                     if (aktar != null) TextButton(onClick = { aktarici.launch(PdfAktarim.dosyaAdi(n)) }) {
-                        Text("PDF'e aktar", color = Mavi, fontWeight = FontWeight.Bold)
+                        Text("PDF'e aktar", color = Baglanti, fontWeight = FontWeight.Bold)
                     }
-                    if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Color(0xFFB3261E)) }
+                    if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Kirmizi) }
                 }
             }
             Spacer(Modifier.width(8.dp))
@@ -397,7 +393,7 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit
                     Text("✓ ${p.ad} · ${PdfKurallari.mb(p.boyut)} · ${p.sayfa} sayfa", color = Yesil, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
                 pdfDurum is PdfSonuc.Hatali ->
-                    Text("✗ ${(pdfDurum as PdfSonuc.Hatali).mesaj}", color = Color(0xFFB3261E), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("✗ ${(pdfDurum as PdfSonuc.Hatali).mesaj}", color = Kirmizi, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -456,7 +452,7 @@ fun PdfEkrani(pdf: AcikPdf, pad: PaddingValues, geri: () -> Unit, kaydet: (Uri) 
             TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { kaydedici.launch(pdf.baslik.replace(Regex("[^\\p{L}\\p{N} ._-]"), "") + ".pdf") }) {
-                Text("Cihaza kaydet", color = Mavi, fontWeight = FontWeight.Bold)
+                Text("Cihaza kaydet", color = Baglanti, fontWeight = FontWeight.Bold)
             }
         }
         Text(pdf.baslik, Modifier.padding(horizontal = 20.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Lacivert)
@@ -493,7 +489,7 @@ private fun PdfSayfasi(dosya: String, index: Int) {
         }
     }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, Kenar),
-        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        colors = CardDefaults.cardColors(containerColor = Kart)) {
         val b = bitmap
         if (b == null) Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Lacivert)

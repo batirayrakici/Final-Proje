@@ -1,22 +1,58 @@
 package com.example.notkoprusu
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.notkoprusu.ui.*
 
-// Figma tasarımındaki renkler (docs/acilis-ekrani-tasarim.png)
-val Zemin = Color(0xFFFFF0B3)
-val Vurgu = Color(0xFFF2C94C)
-val Lacivert = Color(0xFF1E3A4C)
-val Gri = Color(0xFF6B7882)
+// Figma tasarımındaki renkler (docs/acilis-ekrani-tasarim.png). Gece modu: sistem karanlık temadayken KoyuPalet.
+class Palet(
+    val zemin: Color, val lacivert: Color, val gri: Color, val kart: Color, val alanZemin: Color, val kenar: Color,
+    val yesil: Color, val yesilZemin: Color, val baglanti: Color,
+    val hataZemin: Color, val hataKenar: Color, val hataYazi: Color, val kirmizi: Color
+)
+
+val AcikPalet = Palet(
+    zemin = Color(0xFFFFF0B3), lacivert = Color(0xFF1E3A4C), gri = Color(0xFF6B7882), kart = Color.White,
+    alanZemin = Color(0xFFFFF7D6), kenar = Color(0xFFDDE1E6), yesil = Color(0xFF2E7D32), yesilZemin = Color(0xFFE1F0E1),
+    baglanti = Color(0xFF2F6DB5), hataZemin = Color(0xFFFDECEA), hataKenar = Color(0xFFF5C2BE),
+    hataYazi = Color(0xFF8C1D18), kirmizi = Color(0xFFB3261E)
+)
+
+val KoyuPalet = Palet(
+    zemin = Color(0xFF1E1C14), lacivert = Color(0xFFEDE8D5), gri = Color(0xFFB5B0A0), kart = Color(0xFF2A2820),
+    alanZemin = Color(0xFF2F2C20), kenar = Color(0xFF4A4637), yesil = Color(0xFF8FD694), yesilZemin = Color(0xFF1F3A24),
+    baglanti = Color(0xFF8AB4F8), hataZemin = Color(0xFF3B1F1D), hataKenar = Color(0xFF6B3430),
+    hataYazi = Color(0xFFFFB4AB), kirmizi = Color(0xFFFF8A80)
+)
+
+val LocalPalet = staticCompositionLocalOf { AcikPalet }
+
+val Vurgu = Color(0xFFF2C94C)   // sarı düğme: iki temada da aynı
+val Zemin: Color @Composable get() = LocalPalet.current.zemin
+val Lacivert: Color @Composable get() = LocalPalet.current.lacivert
+val Gri: Color @Composable get() = LocalPalet.current.gri
+val Kart: Color @Composable get() = LocalPalet.current.kart
+val AlanZemin: Color @Composable get() = LocalPalet.current.alanZemin
+val Kenar: Color @Composable get() = LocalPalet.current.kenar
+val Yesil: Color @Composable get() = LocalPalet.current.yesil
+val YesilZemin: Color @Composable get() = LocalPalet.current.yesilZemin
+val Baglanti: Color @Composable get() = LocalPalet.current.baglanti
+val HataZemin: Color @Composable get() = LocalPalet.current.hataZemin
+val HataKenar: Color @Composable get() = LocalPalet.current.hataKenar
+val HataYazi: Color @Composable get() = LocalPalet.current.hataYazi
+val Kirmizi: Color @Composable get() = LocalPalet.current.kirmizi
 
 enum class Ekran { NOTLAR, PAYLAS, BENIM }
 
@@ -26,7 +62,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            val koyu = isSystemInDarkTheme()
+            // Gerçek cihaz hatası (Android 15+, kenardan kenara): durum çubuğu simgeleri zemin rengine göre seçilir
+            val gorunum = LocalView.current
+            SideEffect {
+                val kontrol = WindowCompat.getInsetsController((gorunum.context as Activity).window, gorunum)
+                kontrol.isAppearanceLightStatusBars = !koyu
+                kontrol.isAppearanceLightNavigationBars = !koyu
+            }
+            CompositionLocalProvider(LocalPalet provides (if (koyu) KoyuPalet else AcikPalet)) {
+            MaterialTheme(colorScheme = if (koyu) darkColorScheme() else lightColorScheme()) {
                 val durum by vm.durum.collectAsStateWithLifecycle()
                 // rememberSaveable: ekran döndürülünce açık ekran kaybolmaz
                 var ekran by rememberSaveable { mutableStateOf(Ekran.NOTLAR) }
@@ -54,6 +99,7 @@ class MainActivity : ComponentActivity() {
                             aktar = vm::pdfeAktar)
                     }
                 }
+            }
             }
         }
     }
