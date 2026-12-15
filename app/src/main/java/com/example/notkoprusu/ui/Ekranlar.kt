@@ -162,7 +162,8 @@ fun GirisEkrani(
 fun NotlarEkrani(
     durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit,
     yenile: () -> Unit = {}, pdfAc: (Not) -> Unit = {},
-    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> }
+    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> },
+    koyuMu: Boolean = false, temaDegistir: () -> Unit = {}
 ) {
     // Çekirdek özellik 2: arama + dönem + harf notu filtresi (rememberSaveable: döndürünce kaybolmaz)
     var arama by rememberSaveable { mutableStateOf("") }
@@ -186,6 +187,8 @@ fun NotlarEkrani(
             Text("Notlar", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
             Row {
                 TextButton(onClick = benim) { Text("Paylaşımlarım", color = Lacivert) }
+                // Geri bildirim (Hafta 5): uygulama içinden koyu/açık mod
+                TextButton(onClick = temaDegistir) { Text(if (koyuMu) "Açık mod" else "Koyu mod", color = Lacivert) }
                 TextButton(onClick = cikis) { Text("Çıkış", color = Lacivert) }
             }
         }

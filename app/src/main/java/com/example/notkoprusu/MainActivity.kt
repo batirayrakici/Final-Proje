@@ -62,7 +62,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val koyu = isSystemInDarkTheme()
+            // Tema tercihi: "sistem" (varsayılan), "koyu" veya "acik". Notlar ekranındaki düğme koyu/açık arasında geçirir ve saklar.
+            val ayarlar = remember { getSharedPreferences("ayarlar", MODE_PRIVATE) }
+            var tema by rememberSaveable { mutableStateOf(ayarlar.getString("tema", "sistem") ?: "sistem") }
+            val sistemKoyu = isSystemInDarkTheme()
+            val koyu = when (tema) { "koyu" -> true; "acik" -> false; else -> sistemKoyu }
             // Gerçek cihaz hatası (Android 15+, kenardan kenara): durum çubuğu simgeleri zemin rengine göre seçilir
             val gorunum = LocalView.current
             SideEffect {
@@ -92,7 +96,12 @@ class MainActivity : ComponentActivity() {
                     } else when (ekran) {
                         Ekran.NOTLAR -> NotlarEkrani(durum, pad,
                             paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, cikis = vm::cikis,
-                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar)
+                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar,
+                            koyuMu = koyu,
+                            temaDegistir = {
+                                tema = if (koyu) "acik" else "koyu"
+                                ayarlar.edit().putString("tema", tema).apply()
+                            })
                         Ekran.PAYLAS -> PaylasEkrani(durum, pad,
                             gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR })
                         Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc,

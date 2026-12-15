@@ -5,7 +5,7 @@ Kaynak: Alpha kapalı test kullanıcısı "Mert" (WhatsApp, 16.12.2026 01:27–0
 | # | Geri bildirim (kullanıcının sözleriyle) | Karar | Durum |
 |---|---|---|---|
 | 1 | "Uygulamanın renkleri gözümü alıyor" | Karanlık ortamda parlak sarı zemin yorucu. Gece modu ile çözülüyor (#2) | Sürüm 0.7.0'da yansıtıldı |
-| 2 | "Gece modu gelmeli" | Sistem karanlık temadayken koyu palet kullanılır (`KoyuPalet`). Okunabilirlik: tüm metin/zemin çiftleri ≥ 4,5:1 (WCAG AA) | Sürüm 0.7.0'da yapıldı; telefonda doğrulama bekliyor |
+| 2 | "Gece modu gelmeli" | Varsayılan olarak sistem temasını izler; Notlar ekranındaki "Koyu mod / Açık mod" düğmesiyle uygulama içinden de değiştirilir ve saklanır (`KoyuPalet`). Okunabilirlik: tüm metin/zemin çiftleri ≥ 4,5:1 (WCAG AA) | Sürüm 0.7.0'da yapıldı; telefonda doğrulama bekliyor |
 | 3 | "Notları dönem dönem görmek işime yarıyor" | Olumlu. Dönem filtresi korunur, değişiklik yok | Kaydedildi |
 
 Not: Üç geri bildirimin üçü de aynı kullanıcıdan geldi. Farklı kullanıcılardan ek geri bildirim toplanırsa buraya eklenecek.
