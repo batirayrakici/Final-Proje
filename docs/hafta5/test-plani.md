@@ -25,5 +25,5 @@ Sürüm: 6 (0.6.0). Ortam: Android Studio emülatörü (Medium Phone, 5554), Sup
 | Sıra | Hata | Önem | Durum |
 |---|---|---|---|
 | 1 | `not_ara`: "ı" içeren kelimede ("karmaşıklık") eşleşme bulunuyor ama alıntıda kalın vurgu çıkmıyor. Sebep: sorgu `tr_katla` ile katlanıyor (ı→i), alıntı özgün metinden üretiliyor | Orta | Düzeltildi: `supabase/migrations/20261215_hafta5_alinti_vurgu_duzeltme.sql`, commit c653c9e. Sunucuda tekrar denendi |
-| 2 | Başka alt dönemi hedefleyerek paylaşınca "Not paylaşıldı" deniyor ama not paylaşanın Notlar ekranında çıkmıyor; kullanıcı notu kaybettiğini sanıyor (testte ben de yanlış yorumladım) | Orta | AÇIK |
+| 2 | Başka alt dönemi hedefleyerek paylaşınca "Not paylaşıldı" deniyor ama not paylaşanın Notlar ekranında çıkmıyor; kullanıcı notu kaybettiğini sanıyor (testte ben de yanlış yorumladım) | Orta | Düzeltildi: `PaylasimMesaji.kt`, commit 46205a6 (sürüm 7). Emülatörde doğrulandı (16.12.2026 10:08): mesaj "Not \"2. sınıf Güz\" öğrencilerine görünür; senin Notlar listende çıkmaz, Paylaşımlarım'dan görebilirsin" diyor |
 | 3 | Sunucu doğrulaması eklenmeden önce paylaşılan eski notlarda PDF metni yok: kartta "PDF içinde aranabilir metin yok" yazıyor, oysa PDF'te metin var | Düşük | AÇIK |
