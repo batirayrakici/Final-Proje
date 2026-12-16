@@ -21,7 +21,7 @@ Başlık önerisi (≤ 30 karakter): `NotKöprüsü: Ders Notu Paylaş` (28 kara
 
 Kısa açıklama önerisi (≤ 80): `Bir üst dönemdeki öğrencilerden hocaya göre ders notu bul, PDF içinde ara.` (74 karakter; "ders notu", "hoca", "PDF", "ara" geçiyor)
 
-Tam açıklamaya eklenecek maddeler (6. sürüm yayına girince; özellikler gerçekten var):
+Tam açıklamaya eklenen maddeler (docs/kapali-test-rehberi.md; özellikler uygulamada gerçekten var, 16.12.2026'da Play'e girilecek):
 - PDF'lerin içinde kelime ara; eşleşen yer kartta gösterilir
 - Kayıtlı notu künyesiyle (ders, hoca, dönem, harf notu) PDF olarak cihazına kaydet
 
