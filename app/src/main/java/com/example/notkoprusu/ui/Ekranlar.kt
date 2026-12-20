@@ -40,6 +40,7 @@ import com.example.notkoprusu.R
 import com.example.notkoprusu.data.Alinti
 import com.example.notkoprusu.data.Dogrulama
 import com.example.notkoprusu.data.EpostaKurallari
+import com.example.notkoprusu.data.TestHesabi
 import com.example.notkoprusu.data.HesapKurallari
 import com.example.notkoprusu.data.PdfAktarim
 import com.example.notkoprusu.data.NotArama
@@ -155,7 +156,7 @@ fun GirisEkrani(
     var yeniHesap by rememberSaveable { mutableStateOf(baslangicKayit) }
 
     // Girdi doğrulaması: boşken buton kapalı
-    val epostaGecerli = if (yeniHesap) EpostaKurallari.ogrenciMi(eposta) else eposta.contains("@")
+    val epostaGecerli = if (yeniHesap) (EpostaKurallari.ogrenciMi(eposta) || TestHesabi.izinli(eposta)) else eposta.contains("@")
     val hazir = epostaGecerli && sifre.length >= 6 && (!yeniHesap || (bolum.isNotEmpty() && altDonem.isNotEmpty()))
 
     Column(

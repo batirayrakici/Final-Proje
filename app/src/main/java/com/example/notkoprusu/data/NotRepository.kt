@@ -61,7 +61,7 @@ class NotRepository {
      * oturum olmadığı için istemci profili yazamaz). Eski akış için profil yoksa burada yazılır.
      */
     suspend fun kayitOl(eposta: String, sifre: String, bolumId: String, altDonem: String): Boolean {
-        require(EpostaKurallari.ogrenciMi(eposta)) { EpostaKurallari.HATA }
+        require(EpostaKurallari.ogrenciMi(eposta) || TestHesabi.izinli(eposta)) { EpostaKurallari.HATA }
         // Hesap daha önce yarım kalmış olabilir: kayıt "zaten var" hatası verirse giriş denenir.
         try {
             client.auth.signUpWith(Email) {
