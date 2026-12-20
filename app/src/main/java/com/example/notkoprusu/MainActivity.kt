@@ -24,22 +24,22 @@ class Palet(
 )
 
 val AcikPalet = Palet(
-    zemin = Color(0xFFFFF0B3), lacivert = Color(0xFF1E3A4C), gri = Color(0xFF6B7882), kart = Color.White,
-    alanZemin = Color(0xFFFFF7D6), kenar = Color(0xFFDDE1E6), yesil = Color(0xFF2E7D32), yesilZemin = Color(0xFFE1F0E1),
+    zemin = Color(0xFFF4F6F8), lacivert = Color(0xFF1E3A4C), gri = Color(0xFF6B7882), kart = Color.White,
+    alanZemin = Color.White, kenar = Color(0xFFDDE1E6), yesil = Color(0xFF2E7D32), yesilZemin = Color(0xFFE1F0E1),
     baglanti = Color(0xFF2F6DB5), hataZemin = Color(0xFFFDECEA), hataKenar = Color(0xFFF5C2BE),
     hataYazi = Color(0xFF8C1D18), kirmizi = Color(0xFFB3261E)
 )
 
 val KoyuPalet = Palet(
-    zemin = Color(0xFF1E1C14), lacivert = Color(0xFFEDE8D5), gri = Color(0xFFB5B0A0), kart = Color(0xFF2A2820),
-    alanZemin = Color(0xFF2F2C20), kenar = Color(0xFF4A4637), yesil = Color(0xFF8FD694), yesilZemin = Color(0xFF1F3A24),
+    zemin = Color(0xFF16181B), lacivert = Color(0xFFE8EAED), gri = Color(0xFFA9B0B8), kart = Color(0xFF22262B),
+    alanZemin = Color(0xFF1C1F23), kenar = Color(0xFF3A4048), yesil = Color(0xFF8FD694), yesilZemin = Color(0xFF1F3A24),
     baglanti = Color(0xFF8AB4F8), hataZemin = Color(0xFF3B1F1D), hataKenar = Color(0xFF6B3430),
     hataYazi = Color(0xFFFFB4AB), kirmizi = Color(0xFFFF8A80)
 )
 
 val LocalPalet = staticCompositionLocalOf { AcikPalet }
 
-val Vurgu = Color(0xFFF2C94C)   // sarı düğme: iki temada da aynı
+val Vurgu = Color(0xFFF2C94C)   // sarı yalnızca vurgu (Paylaş düğmesi, ana buton): iki temada da aynı
 val Zemin: Color @Composable get() = LocalPalet.current.zemin
 val Lacivert: Color @Composable get() = LocalPalet.current.lacivert
 val Gri: Color @Composable get() = LocalPalet.current.gri

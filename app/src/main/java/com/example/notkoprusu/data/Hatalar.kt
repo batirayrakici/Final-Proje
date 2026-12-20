@@ -10,7 +10,16 @@ import java.io.IOException
  * sunucu hatası da internet sorunu gibi görünüyordu.
  */
 object HataMesaji {
+    /** E-posta doğrulama açıkken, bağlantıya basılmadan girişte dönen hata */
+    fun onayBekliyor(e: Throwable): Boolean =
+        (e.message.orEmpty() + " " + ((e as? RestException)?.error ?: "")).contains("not confirmed", ignoreCase = true) ||
+            e.message.orEmpty().contains("email_not_confirmed", ignoreCase = true)
+
     fun cevir(e: Throwable, varsayilan: String): String = when {
+        onayBekliyor(e) -> "E-postanı doğrulaman gerekiyor. Gelen kutundaki bağlantıya bas, sonra Giriş yap."
+        // Sunucu tetikleyicisi .edu.tr olmayan kaydı reddedince Supabase bu genel mesajı döner
+        e.message.orEmpty().contains("Database error saving new user", ignoreCase = true) ->
+            "Bu e-posta ile kayıt olunamadı. Üniversite e-postanı (.edu.tr) kullandığından emin ol."
         e is IllegalArgumentException && !e.message.isNullOrBlank() -> e.message!!
         agHatasi(e) -> "İnternet bağlantısı yok. Bağlantı gelince tekrar dene."
         // Hafta 5: "not-paylas" Edge Function'ı reddederse {"hata": "..."} döner; o mesaj aynen gösterilir

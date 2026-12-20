@@ -39,6 +39,7 @@ import com.example.notkoprusu.*
 import com.example.notkoprusu.R
 import com.example.notkoprusu.data.Alinti
 import com.example.notkoprusu.data.Dogrulama
+import com.example.notkoprusu.data.EpostaKurallari
 import com.example.notkoprusu.data.PdfAktarim
 import com.example.notkoprusu.data.NotArama
 import com.example.notkoprusu.data.PdfDosya
@@ -126,7 +127,8 @@ fun GirisEkrani(
     var yeniHesap by rememberSaveable { mutableStateOf(baslangicKayit) }
 
     // Girdi doğrulaması: boşken buton kapalı
-    val hazir = eposta.contains("@") && sifre.length >= 6 && (!yeniHesap || (bolum.isNotEmpty() && altDonem.isNotEmpty()))
+    val epostaGecerli = if (yeniHesap) EpostaKurallari.ogrenciMi(eposta) else eposta.contains("@")
+    val hazir = epostaGecerli && sifre.length >= 6 && (!yeniHesap || (bolum.isNotEmpty() && altDonem.isNotEmpty()))
 
     Column(
         Modifier.fillMaxSize().background(Zemin).padding(pad).padding(24.dp).verticalScroll(rememberScrollState()),
@@ -142,6 +144,9 @@ fun GirisEkrani(
         Text("Doğru hocanın notuna ulaş.", color = Gri, fontSize = 17.sp)
         Spacer(Modifier.height(8.dp))
         Alan("Okul e-postası", eposta, "ad.soyad@okul.edu.tr", { eposta = it }, KeyboardType.Email)
+        if (yeniHesap && eposta.isNotEmpty() && !epostaGecerli) {
+            Text(EpostaKurallari.HATA, color = Kirmizi, fontSize = 13.sp)
+        }
         Alan("Şifre", sifre, "En az 6 karakter", { sifre = it }, KeyboardType.Password, sifre = true)
         if (yeniHesap) {
             Secim("Bölüm", bolum, "Bölümünü seç", BOLUMLER) { bolum = it }

@@ -60,7 +60,8 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun kayitOl(eposta: String, sifre: String, bolum: String, altDonem: String) = islem("Kayıt olunamadı") {
-        repo.kayitOl(eposta, sifre, bolum, altDonem); _durum.update { it.copy(girisYapildi = true) }; yenile()
+        if (repo.kayitOl(eposta, sifre, bolum, altDonem)) { _durum.update { it.copy(girisYapildi = true) }; yenile() }
+        else _durum.update { it.copy(mesaj = "Doğrulama e-postası gönderildi (${eposta.trim()}). Bağlantıya bastıktan sonra Giriş yap.") }
     }
 
     fun cikis() = viewModelScope.launch {

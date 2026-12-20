@@ -53,13 +53,31 @@ class NotRepository {
         client.auth.signInWith(Email) { email = eposta.trim(); password = sifre }
     }
 
-    suspend fun kayitOl(eposta: String, sifre: String, bolumId: String, altDonem: String) {
-        // Hesap daha önce yarım kalmış olabilir (örn. e-posta onayı açıkken profil yazılamadı):
-        // kayıt hata verirse giriş denenir, profil yoksa şimdi yazılır.
-        try { client.auth.signUpWith(Email) { email = eposta.trim(); password = sifre } } catch (_: Exception) { }
-        if (uid == null) girisYap(eposta, sifre)
-        val id = uid ?: error("Kayıt sonrası oturum açılamadı (e-posta onayı kapalı olmalı)")
+    /**
+     * @return true: oturum açıldı; false: e-posta doğrulaması bekleniyor (bağlantıya basınca Giriş yapılır).
+     * Bölüm ve alt dönem kayıt verisiyle gider; profili sunucudaki tetikleyici oluşturur (onay beklerken
+     * oturum olmadığı için istemci profili yazamaz). Eski akış için profil yoksa burada yazılır.
+     */
+    suspend fun kayitOl(eposta: String, sifre: String, bolumId: String, altDonem: String): Boolean {
+        require(EpostaKurallari.ogrenciMi(eposta)) { EpostaKurallari.HATA }
+        // Hesap daha önce yarım kalmış olabilir: kayıt "zaten var" hatası verirse giriş denenir.
+        try {
+            client.auth.signUpWith(Email) {
+                email = eposta.trim(); password = sifre
+                data = buildJsonObject { put("bolum_id", bolumId); put("alt_donem", altDonem) }
+            }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || e.message.orEmpty().contains("Database error", ignoreCase = true)) throw e
+        }
+        if (uid == null) {
+            try { girisYap(eposta, sifre) } catch (e: Exception) {
+                if (HataMesaji.onayBekliyor(e)) return false
+                throw e
+            }
+        }
+        val id = uid ?: return false
         if (kullaniciGetir() == null) client.from("profiller").insert(Kullanici(id, bolumId, altDonem))
+        return true
     }
 
     suspend fun kullaniciGetir(): Kullanici? {
