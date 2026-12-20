@@ -347,15 +347,22 @@ private fun NotKarti(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            // Harf notu öğrencinin kendi beyanıdır; kullanıcıya açıkça söylenir
-            Rozet("${n.harfNotu} (beyan)")
+            // Transkriptle doğrulanmışsa "✓ transkript"; değilse öğrencinin kendi beyanıdır ve açıkça söylenir
+            Rozet(if (n.harfNotuBeyan) "${n.harfNotu} (beyan)" else "${n.harfNotu} ✓ transkript")
         }
     }
 }
 
 @Composable
-fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit, geri: () -> Unit) {
+fun PaylasEkrani(
+    durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit, geri: () -> Unit, transkriptAc: () -> Unit
+) {
     var ders by rememberSaveable { mutableStateOf("") }
+    // Hafta 6: transkriptini doğrulayan, dersi ve harf notunu transkriptinden gelen listeden seçer
+    var secilenDers by rememberSaveable { mutableStateOf("") }
+    val dogrulandi = durum.transkript?.dogrulandi == true
+    val dersSecenekleri = durum.dogrulanmisDersler.filter { it.harfNotu in Dogrulama.HARFLER }
+    val secili = dersSecenekleri.firstOrNull { it.etiket == secilenDers }
     var hoca by rememberSaveable { mutableStateOf("") }
     var donem by rememberSaveable { mutableStateOf("") }
     var harf by rememberSaveable { mutableStateOf("") }
@@ -379,14 +386,40 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit
     }
     val gecerli = pdfDurum as? PdfSonuc.Gecerli
 
+    // Hafta 6: sunucu doğrulamayı zorunlu kıldıysa ve kullanıcı doğrulamadıysa form yerine yönlendirme gösterilir
+    if (durum.transkript?.paylasimEngelli == true) {
+        Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+            Text("Önce transkriptini doğrula", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+            Text("Paylaşılan notların gerçek öğrencilerden geldiğinden emin olmak için, not paylaşmadan önce okulundan aldığın " +
+                "transkripti bir kez doğrulaman gerekiyor. Dosyan saklanmaz.", color = Gri, fontSize = 15.sp)
+            AnaButon("Transkriptimi doğrula", true, transkriptAc)
+        }
+        return
+    }
+
     Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
         Text("Notu paylaş", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
-        Alan("Ders *", ders, "Ders adı", { ders = it })
+        if (durum.transkript != null && !dogrulandi && !durum.transkript.izinli) {
+            // Zorunlu değilken (geçiş dönemi) yumuşak hatırlatma
+            Text("Transkriptini doğrularsan notların \"✓ transkript\" rozeti taşır.", color = Gri, fontSize = 14.sp)
+            OutlinedButton(onClick = transkriptAc, shape = Sekil, modifier = Modifier.fillMaxWidth().height(46.dp),
+                border = BorderStroke(1.dp, Lacivert)) {
+                Text("Transkriptimi doğrula", color = Lacivert, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (dogrulandi) {
+            Secim("Ders (transkriptinden) *", secilenDers, "Seç", dersSecenekleri.map { it.etiket }) { secilenDers = it }
+        } else {
+            Alan("Ders *", ders, "Ders adı", { ders = it })
+        }
         Alan("Hoca *", hoca, "Hoca adı", { hoca = it })
         Alan("Dönem *", donem, "Örn. 2025 Güz", { donem = it })
-        Secim("Aldığın harf notu (beyan) *", harf, "Seç", Dogrulama.HARFLER) { harf = it }
+        if (!dogrulandi) Secim("Aldığın harf notu (beyan) *", harf, "Seç", Dogrulama.HARFLER) { harf = it }
+        else Text("Harf notu transkriptinden alınır: ${secili?.harfNotu ?: "-"}", color = Gri, fontSize = 14.sp)
         Alan("Başlık *", baslik, "Kısa başlık", { baslik = it.take(Dogrulama.MAX_BASLIK) })
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -415,12 +448,56 @@ fun PaylasEkrani(durum: UiDurum, pad: PaddingValues, gonder: (Not, Uri?) -> Unit
                 supportingText = { Text("${aciklama.length} / ${Dogrulama.MAX_ACIKLAMA}", color = Gri) }
             )
         }
-        AnaButon(if (durum.yukleniyor) "Yükleniyor…" else "Paylaş", !durum.yukleniyor && !inceleniyor && hedef.isNotEmpty() && gecerli != null) {
-            gonder(Not(dersAdi = ders.trim(), hocaAdi = hoca.trim(), donem = donem.trim(), harfNotu = harf,
+        AnaButon(if (durum.yukleniyor) "Yükleniyor…" else "Paylaş",
+            !durum.yukleniyor && !inceleniyor && hedef.isNotEmpty() && gecerli != null && (!dogrulandi || secili != null)) {
+            gonder(Not(dersAdi = (secili?.dersAdi ?: ders).trim(), hocaAdi = hoca.trim(), donem = donem.trim(),
+                harfNotu = secili?.harfNotu ?: harf,
                 baslik = baslik.trim(), sayfaSayisi = gecerli?.sayfa ?: 0, hedefAltDonem = hedef,
                 aciklama = aciklama.trim().ifEmpty { null }), pdfUri?.let(Uri::parse))
         }
         Text("* işaretli alanlar zorunludur. Sayfa sayısı PDF'ten okunur ve sunucuda yeniden denetlenir. PDF yalnızca aynı bölümün seçtiğin alt dönemine açılır.",
+            color = Gri, fontSize = 13.sp)
+    }
+}
+
+/**
+ * Hafta 6: transkript doğrulama ekranı. Açık rıza alınır, PDF seçilir, sunucu dersleri okur ve dosyayı atar.
+ * Kullanıcıya neyin saklanıp neyin saklanmadığı açıkça yazılır.
+ */
+@Composable
+fun TranskriptEkrani(durum: UiDurum, pad: PaddingValues, dogrula: (Uri) -> Unit, geri: () -> Unit) {
+    var riza by rememberSaveable { mutableStateOf(false) }
+    val secici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) dogrula(uri)
+    }
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+        Text("Transkriptini doğrula", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+        if (durum.transkript?.dogrulandi == true) {
+            Text("✓ Transkriptin doğrulandı (${durum.dogrulanmisDersler.size} ders). Güncel bir transkript yüklersen dersler yenilenir.",
+                color = Yesil, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+        Text("Okulundan (OBS ya da e-Devlet) aldığın \"Öğrenci Not Durum Belgesi\" PDF'ini seç. Metin içeren PDF olmalı; " +
+            "fotoğraf ya da tarama okunamaz.", color = Gri, fontSize = 15.sp)
+        Column(Modifier.fillMaxWidth().background(AlanZemin, Sekil).border(1.dp, Kenar, Sekil).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Dosyana ne olur?", color = Lacivert, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("• Dosya sunucuya yalnızca okunmak için gider ve hemen atılır; hiçbir yerde saklanmaz.", color = Gri, fontSize = 14.sp)
+            Text("• Yalnızca derslerin ve harf notların kaydedilir. Adın, T.C. kimlik numaran ve okul numaran saklanmaz.",
+                color = Gri, fontSize = 14.sp)
+            Text("• Aynı transkript başka hesapta kullanılamasın diye tek yönlü, geri çözülemeyen bir özet tutulur.",
+                color = Gri, fontSize = 14.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(riza, { riza = it })
+            Text("Yukarıdakileri okudum, transkriptimin bu amaçla işlenmesini kabul ediyorum.", color = Lacivert, fontSize = 14.sp,
+                modifier = Modifier.weight(1f))
+        }
+        AnaButon(if (durum.yukleniyor) "Doğrulanıyor…" else "PDF seç ve doğrula", riza && !durum.yukleniyor) {
+            secici.launch(arrayOf("application/pdf"))
+        }
+        Text("Bu kontrol belgenin içindeki ders ve notlara ve okul e-postana bakar. Sahte düzenlenmiş bir belgeyi kesin olarak yakalayamaz.",
             color = Gri, fontSize = 13.sp)
     }
 }

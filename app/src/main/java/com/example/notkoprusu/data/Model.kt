@@ -51,6 +51,35 @@ data class PaylasIstegi(
     val aciklama: String? = null
 )
 
+/** Hafta 6: transkript_durumu() sonucu. zorunlu: sunucu doğrulanmamış kullanıcıya paylaşımı kapattı mı; izinli: muaf hesap */
+@Serializable
+data class TranskriptDurumu(
+    val dogrulandi: Boolean = false,
+    val zorunlu: Boolean = false,
+    val izinli: Boolean = false
+) {
+    /** Paylaşım ekranı doğrulama olmadan açılmasın mı? */
+    val paylasimEngelli: Boolean get() = zorunlu && !dogrulandi && !izinli
+}
+
+/** Hafta 6: transkriptten sunucunun okuduğu ders. Yalnızca bu derslerle not paylaşılabilir. */
+@Serializable
+data class DogrulanmisDers(
+    @SerialName("ders_kodu") val dersKodu: String = "",
+    @SerialName("ders_adi") val dersAdi: String = "",
+    @SerialName("harf_notu") val harfNotu: String = ""
+) {
+    /** Seçim listesinde görünen metin */
+    val etiket: String get() = "$dersAdi · $harfNotu"
+}
+
+/** "transkript-dogrula" isteği: PDF saklanmaz, base64 olarak yalnızca bu istekte gider */
+@Serializable
+data class TranskriptIstegi(@SerialName("pdf_base64") val pdfBase64: String, val riza: Boolean)
+
+@Serializable
+data class TranskriptYaniti(val universite: String = "", val dersler: List<DogrulanmisDers> = emptyList())
+
 /** Hafta 5: not_ara() sonucu. alinti: eşleşme PDF metnindeyse ⟦ ⟧ işaretli kısa parça */
 @Serializable
 data class AramaSonucu(val id: String, val alinti: String? = null)

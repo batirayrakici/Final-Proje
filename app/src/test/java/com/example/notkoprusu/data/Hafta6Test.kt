@@ -1,6 +1,8 @@
 package com.example.notkoprusu.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,5 +27,21 @@ class Hafta6Test {
         assertFalse(EpostaKurallari.ogrenciMi("@okul.edu.tr"))
         assertFalse(EpostaKurallari.ogrenciMi("ad soyad@okul.edu.tr"))
         assertFalse(EpostaKurallari.ogrenciMi(""))
+    }
+
+    // Transkript PDF'i için istemci denetimi
+    private fun pdf(boyut: Int) = ByteArray(boyut).also { "%PDF-1.4".toByteArray().copyInto(it) }
+
+    @Test fun gecerliTranskriptKabulEdilir() = assertNull(TranskriptKurallari.hata(pdf(200_000)))
+
+    @Test fun ikiMbUstuTranskriptReddedilir() =
+        assertEquals("Transkript en çok 2 MB olabilir", TranskriptKurallari.hata(pdf(TranskriptKurallari.MAX_BAYT + 1)))
+
+    @Test fun pdfOlmayanDosyaReddedilir() =
+        assertEquals("Dosya PDF değil", TranskriptKurallari.hata("PK\u0003\u0004zip dosyasi".toByteArray()))
+
+    @Test fun okunamayanDosyaReddedilir() {
+        assertTrue(TranskriptKurallari.hata(null) != null)
+        assertEquals("Dosya boş", TranskriptKurallari.hata(ByteArray(0)))
     }
 }

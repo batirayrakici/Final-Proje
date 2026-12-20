@@ -54,7 +54,7 @@ val HataKenar: Color @Composable get() = LocalPalet.current.hataKenar
 val HataYazi: Color @Composable get() = LocalPalet.current.hataYazi
 val Kirmizi: Color @Composable get() = LocalPalet.current.kirmizi
 
-enum class Ekran { NOTLAR, PAYLAS, BENIM }
+enum class Ekran { NOTLAR, PAYLAS, BENIM, TRANSKRIPT }
 
 class MainActivity : ComponentActivity() {
     private val vm: NotViewModel by viewModels()
@@ -103,7 +103,10 @@ class MainActivity : ComponentActivity() {
                                 ayarlar.edit().putString("tema", tema).apply()
                             })
                         Ekran.PAYLAS -> PaylasEkrani(durum, pad,
-                            gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR })
+                            gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR },
+                            transkriptAc = { ekran = Ekran.TRANSKRIPT })
+                        Ekran.TRANSKRIPT -> TranskriptEkrani(durum, pad,
+                            dogrula = { uri -> vm.transkriptDogrula(uri) { ekran = Ekran.PAYLAS } }, geri = { ekran = Ekran.PAYLAS })
                         Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc,
                             aktar = vm::pdfeAktar)
                     }

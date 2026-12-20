@@ -1,6 +1,6 @@
 # NotKöprüsü – Gizlilik Politikası
 
-Son güncelleme: 12 Aralık 2026
+Son güncelleme: 20 Aralık 2026
 
 NotKöprüsü, üniversite öğrencilerinin aldıkları dersin notlarını (PDF), dersi veren hocayı, dönemi ve kendi beyan ettikleri harf notunu aynı bölümün alt dönemindeki öğrencilerle paylaşmasını sağlayan bir mobil uygulamadır. Uygulama, Batıray Rakıcı tarafından bir üniversite dersi kapsamında geliştirilmiştir.
 
@@ -15,6 +15,7 @@ NotKöprüsü, üniversite öğrencilerinin aldıkları dersin notlarını (PDF)
 | Bölüm ve alt dönem (ör. "Bilgisayar Mühendisliği, 2. sınıf Bahar") | Notları yalnızca ilgili öğrencilere göstermek | Evet |
 | Paylaşılan not bilgileri: ders adı, hoca adı, dönem, beyan edilen harf notu, başlık, sayfa sayısı | Notun künyesini göstermek | Not paylaşırken |
 | Not dosyası (PDF, en çok 10 MB) | Notun kendisini paylaşmak | Not paylaşırken |
+| Transkript doğrulaması: transkriptinizdeki ders adları ve harf notları, okul adı ve tek yönlü bir özet (aşağıya bakın) | Paylaşılan notların gerçekten o dersi almış öğrencilerden geldiğini denetlemek | Not paylaşmak için (açık rızayla) |
 
 Uygulama konum, rehber, fotoğraf galerisi, mikrofon, kamera veya cihaz kimliği **toplamaz**. Reklam ve analiz (analytics) araçları **kullanılmaz**.
 
@@ -22,8 +23,16 @@ Uygulama konum, rehber, fotoğraf galerisi, mikrofon, kamera veya cihaz kimliği
 
 - Paylaşılan notlar ve PDF dosyaları **yalnızca aynı bölümde ve notun hedeflendiği alt dönemdeki** kullanıcılara gösterilir. Bu sınır sunucu tarafında satır düzeyi güvenlik (RLS) kurallarıyla uygulanır.
 - Notlar paylaşan kişinin adı gösterilmeden (anonim) listelenir. E-posta adresiniz diğer kullanıcılara gösterilmez.
-- Harf notu, paylaşan öğrencinin kendi beyanıdır; uygulama bunu doğrulamaz.
+- Transkriptini doğrulayan öğrencinin notları, harf notunun transkriptten geldiğini gösteren "✓ transkript" rozeti taşır. Doğrulamayan öğrencilerin harf notu kendi beyanıdır ve "(beyan)" olarak gösterilir.
 - Veriler satılmaz, reklam amacıyla kullanılmaz ve üçüncü kişilerle paylaşılmaz.
+
+## 2a. Transkript doğrulaması
+
+- Transkript PDF'i yalnızca **açık rızanızla** ve bir kez gönderilir. Dosya sunucuda bellekte okunur; **hiçbir yerde saklanmaz, depolamaya ya da günlüğe yazılmaz** ve okunduktan hemen sonra atılır.
+- Dosyadan yalnızca **ders adları, ders kodları ve harf notları** ile **üniversite adı** kaydedilir. **Adınız, T.C. kimlik numaranız ve okul numaranız saklanmaz.**
+- Aynı transkriptin başka bir hesapla kullanılmasını önlemek için okul numarasından **geri çözülemeyen tek yönlü bir özet (HMAC)** üretilir ve saklanır. Bu özetten numara geri elde edilemez.
+- Doğrulama, belgenin içindeki ders ve notların tutarlılığına ve belgedeki üniversitenin kayıt e-postanızla eşleşmesine bakar. Düzenlenerek sahte yapılmış bir belgeyi kesin olarak yakalayamaz.
+- Doğrulama kaydınızı ve okunan dersleri hesabınızı sildiğinizde birlikte silinir. Yeni bir transkript yüklediğinizde önceki dersler yenilenir.
 
 ## 3. Verilerin saklandığı yer
 

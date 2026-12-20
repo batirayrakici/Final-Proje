@@ -130,6 +130,29 @@ class NotRepository {
         }
     }
 
+    /** Hafta 6: doğrulandı mı, paylaşım zorunlu mu, hesap muaf mı */
+    suspend fun transkriptDurumu(): TranskriptDurumu =
+        client.postgrest.rpc("transkript_durumu", buildJsonObject { }).decodeAs<TranskriptDurumu>()
+
+    /** Hafta 6: sunucunun transkriptten okuduğu dersler (RLS: yalnızca kendi satırların) */
+    suspend fun dogrulanmisDersler(): List<DogrulanmisDers> =
+        client.from("dogrulanmis_dersler").select(Columns.list("ders_kodu", "ders_adi", "harf_notu")) {
+            order("ders_adi", Order.ASCENDING)
+        }.decodeList<DogrulanmisDers>()
+
+    /**
+     * Hafta 6: transkript PDF'i "transkript-dogrula" fonksiyonuna base64 olarak gider. Storage'a yazılmaz;
+     * sunucu dersleri okuyup dosyayı atar. Hata olursa sunucunun Türkçe mesajı HataMesaji ile gösterilir.
+     */
+    suspend fun transkriptDogrula(pdf: ByteArray): TranskriptYaniti {
+        TranskriptKurallari.hata(pdf)?.let { throw IllegalArgumentException(it) }
+        val yanit = client.functions.invoke(
+            "transkript-dogrula",
+            TranskriptIstegi(android.util.Base64.encodeToString(pdf, android.util.Base64.NO_WRAP), riza = true)
+        )
+        return json.decodeFromString<TranskriptYaniti>(yanit.bodyAsText())
+    }
+
     /**
      * Hafta 5: tam metin arama. Sunucudaki not_ara() künyede ve PDF metninde arar;
      * RLS (bölüm + alt dönem) aynen geçerlidir.

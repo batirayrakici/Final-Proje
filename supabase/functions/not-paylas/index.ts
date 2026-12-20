@@ -9,6 +9,10 @@
 //   4. PDF'ten metni çıkarır (tam metin arama dizini için "icerik" sütunu).
 //   5. Notu service role ile tabloya yazar. Bölüm istemciden değil, profilden alınır.
 // Doğrulamayı geçemeyen dosya Storage'dan silinir; kullanıcıya Türkçe hata döner.
+//
+// Hafta 6: transkriptini doğrulamış kullanıcı yalnızca transkriptindeki ders + harf notuyla not paylaşabilir
+// (harf_notu_beyan=false). Doğrulamamış kullanıcı, sunucu_ayarlari.transkript_zorunlu='true' ise paylaşamaz;
+// izinli_epostalar listesindekiler (Google inceleme hesabı, hoca) muaftır ve beyan olarak yazılır.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
@@ -66,6 +70,13 @@ function kunyeHatasi(b: Record<string, unknown>): string | null {
   return null;
 }
 
+/** Ders adı karşılaştırma anahtarı. supabase/functions/transkript-dogrula/ayristir.ts içindeki dersAnahtar ile AYNI olmalı. */
+function dersAnahtar(ad: string): string {
+  return ad.toLocaleUpperCase("tr-TR")
+    .replace(/Ç/g, "C").replace(/Ğ/g, "G").replace(/İ/g, "I").replace(/Ö/g, "O").replace(/Ş/g, "S").replace(/Ü/g, "U")
+    .replace(/\s+/g, " ").trim().replace(/^SEC\s*:\s*/, "");
+}
+
 /** PDF metnini dizin için sadeleştirir: kontrol karakterleri ve fazla boşluk atılır */
 function sadelestir(metin: string): string {
   return metin.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
@@ -115,6 +126,24 @@ Deno.serve(async (req) => {
   const { data: profil } = await admin.from("profiller").select("bolum_id").eq("id", uid).maybeSingle();
   if (!profil) return await reddet("Profil bilgin eksik. Çıkış yapıp aynı e-posta ile Kayıt ol'u yeniden dene.");
 
+  // 2b) Hafta 6: transkript doğrulaması
+  const eposta = (kd.user.email ?? "").toLowerCase();
+  const { data: izinli } = await admin.from("izinli_epostalar").select("eposta").eq("eposta", eposta).maybeSingle();
+  let dogrulanmis = false;
+  if (!izinli) {
+    const { data: dogrulama } = await admin.from("transkript_dogrulamalari").select("owner_id").eq("owner_id", uid).maybeSingle();
+    if (dogrulama) {
+      const { data: dersler } = await admin.from("dogrulanmis_dersler").select("ders_adi, harf_notu").eq("owner_id", uid);
+      const aranan = dersAnahtar(govde.ders_adi as string);
+      const eslesen = (dersler ?? []).some((d) => dersAnahtar(d.ders_adi) === aranan && d.harf_notu === govde.harf_notu);
+      if (!eslesen) return await reddet("Seçtiğin ders ve harf notu transkriptinde yok. Dersi transkriptinden gelen listeden seç.");
+      dogrulanmis = true;
+    } else {
+      const { data: ayar } = await admin.from("sunucu_ayarlari").select("deger").eq("anahtar", "transkript_zorunlu").maybeSingle();
+      if (ayar?.deger === "true") return await reddet("Not paylaşmak için önce transkriptini doğrulaman gerekiyor.", 403);
+    }
+  }
+
   // 3) PDF'in içi
   const { data: blob, error: ie } = await admin.storage.from(BUCKET).download(yol);
   if (ie || !blob) return yanit({ hata: "Yüklenen dosya sunucuda bulunamadı" }, 400);
@@ -151,7 +180,7 @@ Deno.serve(async (req) => {
     hoca_adi: (govde.hoca_adi as string).trim(),
     donem: normalDonem(govde.donem as string),
     harf_notu: govde.harf_notu,
-    harf_notu_beyan: true,
+    harf_notu_beyan: !dogrulanmis,
     baslik: (govde.baslik as string).trim(),
     sayfa_sayisi: sayfa,
     hedef_alt_donem: (govde.hedef_alt_donem as string).trim(),

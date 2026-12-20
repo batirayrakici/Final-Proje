@@ -35,7 +35,10 @@ data class UiDurum(
     val icerikSonuclari: Map<String, String?> = emptyMap(),
     /** icerikSonuclari hangi sorgu için geldi? Ekrandaki sorguyla aynı değilse kullanılmaz */
     val icerikSorgusu: String = "",
-    val icerikAraniyor: Boolean = false
+    val icerikAraniyor: Boolean = false,
+    /** Hafta 6: transkript durumu (null: henüz alınamadı) ve transkriptten okunan dersler */
+    val transkript: TranskriptDurumu? = null,
+    val dogrulanmisDersler: List<DogrulanmisDers> = emptyList()
 )
 
 data class AcikPdf(val notId: String, val baslik: String, val dosya: String)
@@ -62,6 +65,40 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
     fun kayitOl(eposta: String, sifre: String, bolum: String, altDonem: String) = islem("Kayıt olunamadı") {
         if (repo.kayitOl(eposta, sifre, bolum, altDonem)) { _durum.update { it.copy(girisYapildi = true) }; yenile() }
         else _durum.update { it.copy(mesaj = "Doğrulama e-postası gönderildi (${eposta.trim()}). Bağlantıya bastıktan sonra Giriş yap.") }
+    }
+
+    /**
+     * Hafta 6: transkript PDF'i sunucuya gider, dersler okunur, dosya saklanmaz.
+     * Önce istemcide tür ve boyut denetlenir (internet yokken de anında söylenir).
+     */
+    fun transkriptDogrula(uri: Uri, basarili: () -> Unit) = viewModelScope.launch {
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            val baytlar = PdfDosya.oku(getApplication<Application>(), uri)
+            TranskriptKurallari.hata(baytlar)?.let { hata ->
+                _durum.update { it.copy(yukleniyor = false, mesaj = hata) }; return@launch
+            }
+            val yanit = repo.transkriptDogrula(baytlar!!)
+            transkriptiYukle()
+            _durum.update { it.copy(yukleniyor = false,
+                mesaj = "Transkript doğrulandı: ${yanit.dersler.size} ders okundu. Dosyan saklanmadı.") }
+            basarili()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Transkript doğrulanamadı")) }
+        }
+    }
+
+    /** Doğrulama durumu ve dersler; alınamazsa (ağ) eski değer kalır, liste ekranını bozmaz */
+    private suspend fun transkriptiYukle() {
+        try {
+            val t = repo.transkriptDurumu()
+            val d = if (t.dogrulandi) repo.dogrulanmisDersler() else emptyList()
+            _durum.update { it.copy(transkript = t, dogrulanmisDersler = d) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) { }
     }
 
     fun cikis() = viewModelScope.launch {
@@ -209,6 +246,7 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
             }
             _durum.update { it.copy(kullanici = k, notlar = liste, benimNotlarim = benim,
                 listeYukleniyor = false, listeHatasi = null, listeGeldi = true) }
+            transkriptiYukle()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
