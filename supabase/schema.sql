@@ -14,7 +14,7 @@ create table public.notlar (
   hoca_adi text not null,
   donem text not null,
   harf_notu text not null check (harf_notu in ('AA','BA','BB','CB','CC','DC','DD','FF')),
-  harf_notu_beyan boolean not null default true check (harf_notu_beyan = true),
+  harf_notu_beyan boolean not null default true,
   baslik text not null check (char_length(baslik) between 1 and 80),
   sayfa_sayisi int not null check (sayfa_sayisi between 1 and 30),
   hedef_alt_donem text not null,
