@@ -2,6 +2,7 @@ package com.example.notkoprusu.data
 
 import com.example.notkoprusu.BuildConfig
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.createSupabaseClient
@@ -79,6 +80,18 @@ class NotRepository {
         val id = uid ?: return false
         if (kullaniciGetir() == null) client.from("profiller").insert(Kullanici(id, bolumId, altDonem))
         return true
+    }
+
+    /**
+     * Hafta 6: e-postaya gelen 6 haneli kodla hesabı doğrular; başarılıysa oturum açılır.
+     * (Bağlantı yerine kod: üniversite e-posta güvenlik tarayıcıları bağlantıyı önceden açıp bitirebiliyor.)
+     */
+    suspend fun epostaKodunuDogrula(eposta: String, kod: String) {
+        client.auth.verifyEmailOtp(type = OtpType.Email.SIGNUP, email = eposta.trim(), token = kod.trim())
+    }
+
+    suspend fun kodTekrarGonder(eposta: String) {
+        client.auth.resendEmail(OtpType.Email.SIGNUP, eposta.trim())
     }
 
     suspend fun kullaniciGetir(): Kullanici? {

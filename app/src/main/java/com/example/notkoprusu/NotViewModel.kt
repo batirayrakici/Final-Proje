@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 data class UiDurum(
     val girisYapildi: Boolean = false,
     val kullanici: Kullanici? = null,
+    /** Hafta 6: e-posta doğrulama kodu bekleyen adres (null: kod ekranı kapalı) */
+    val kodBekleyenEposta: String? = null,
     /** Hafta 6 (Hesabım): oturumdaki e-posta */
     val eposta: String = "",
     val notlar: List<Not> = emptyList(),
@@ -60,13 +62,55 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
 
     fun mesajiTuket() = _durum.update { it.copy(mesaj = null) }
 
-    fun girisYap(eposta: String, sifre: String) = islem("Giriş yapılamadı") {
-        repo.girisYap(eposta, sifre); _durum.update { it.copy(girisYapildi = true) }; yenile()
+    fun girisYap(eposta: String, sifre: String) = viewModelScope.launch {
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            repo.girisYap(eposta, sifre)
+            _durum.update { it.copy(yukleniyor = false, girisYapildi = true) }; yenile()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Kayıt olmuş ama kodu girmemiş: kod ekranı açılır, "Kodu tekrar gönder" ile yeni kod istenir
+            if (HataMesaji.onayBekliyor(e)) _durum.update { it.copy(yukleniyor = false, kodBekleyenEposta = eposta.trim()) }
+            else _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Giriş yapılamadı")) }
+        }
     }
+
+    fun epostaKodunuDogrula(kod: String) = viewModelScope.launch {
+        val eposta = _durum.value.kodBekleyenEposta ?: return@launch
+        if (!HesapKurallari.dogrulamaKoduGecerli(kod)) {
+            _durum.update { it.copy(mesaj = "E-postandaki kodu yaz (yalnızca rakam)") }; return@launch
+        }
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            repo.epostaKodunuDogrula(eposta, kod)
+            _durum.update { it.copy(yukleniyor = false, kodBekleyenEposta = null, girisYapildi = true) }
+            yenile()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Kod doğrulanamadı")) }
+        }
+    }
+
+    fun kodTekrarGonder() = viewModelScope.launch {
+        val eposta = _durum.value.kodBekleyenEposta ?: return@launch
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            repo.kodTekrarGonder(eposta)
+            _durum.update { it.copy(yukleniyor = false, mesaj = "Yeni kod gönderildi. Gereksiz (spam) klasörüne de bak.") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Kod gönderilemedi")) }
+        }
+    }
+
+    fun kodEkraniniKapat() = _durum.update { it.copy(kodBekleyenEposta = null) }
 
     fun kayitOl(eposta: String, sifre: String, bolum: String, altDonem: String) = islem("Kayıt olunamadı") {
         if (repo.kayitOl(eposta, sifre, bolum, altDonem)) { _durum.update { it.copy(girisYapildi = true) }; yenile() }
-        else _durum.update { it.copy(mesaj = "Doğrulama e-postası gönderildi (${eposta.trim()}). Bağlantıya bastıktan sonra Giriş yap.") }
+        else _durum.update { it.copy(kodBekleyenEposta = eposta.trim(), mesaj = "Doğrulama kodu ${eposta.trim()} adresine gönderildi.") }
     }
 
     /**

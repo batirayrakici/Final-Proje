@@ -90,7 +90,8 @@ class MainActivity : ComponentActivity() {
                 Scaffold(snackbarHost = { SnackbarHost(snack) }) { pad ->
                     val acikPdf = durum.acikPdf
                     if (!durum.girisYapildi) {
-                        GirisEkrani(durum, vm::girisYap, vm::kayitOl, pad)
+                        GirisEkrani(durum, vm::girisYap, vm::kayitOl, pad,
+                            kodDogrula = vm::epostaKodunuDogrula, kodTekrar = vm::kodTekrarGonder, kodIptal = vm::kodEkraniniKapat)
                     } else if (acikPdf != null) {
                         // Kısıt: PDF görüntüleyici; geri tuşu da kapatır
                         BackHandler { vm.pdfKapat() }

@@ -114,13 +114,40 @@ private fun AnaButon(yazi: String, etkin: Boolean, tikla: () -> Unit) {
 }
 
 @Composable
+private fun KodEkrani(
+    adres: String, yukleniyor: Boolean, pad: PaddingValues,
+    dogrula: (String) -> Unit, tekrar: () -> Unit, iptal: () -> Unit
+) {
+    var kod by rememberSaveable { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(24.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Spacer(Modifier.height(24.dp))
+        Text("E-postanı doğrula", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+        Text("$adres adresine bir doğrulama kodu gönderdik. Kodu aşağıya yaz. Birkaç dakika içinde gelmezse gereksiz (spam) klasörüne bak.",
+            color = Gri, fontSize = 16.sp)
+        Alan("Doğrulama kodu", kod, "E-postandaki kod", { kod = it.filter { c -> c.isDigit() }.take(10) }, KeyboardType.Number)
+        AnaButon(if (yukleniyor) "Doğrulanıyor…" else "Doğrula", HesapKurallari.dogrulamaKoduGecerli(kod) && !yukleniyor) { dogrula(kod) }
+        TextButton(onClick = tekrar, enabled = !yukleniyor) { Text("Kodu tekrar gönder", color = Lacivert) }
+        TextButton(onClick = iptal) { Text("← Geri", color = Lacivert) }
+    }
+}
+
+@Composable
 fun GirisEkrani(
     durum: UiDurum,
     giris: (String, String) -> Unit,
     kayit: (String, String, String, String) -> Unit,
     pad: PaddingValues,
-    baslangicKayit: Boolean = false
+    baslangicKayit: Boolean = false,
+    kodDogrula: (String) -> Unit = {},
+    kodTekrar: () -> Unit = {},
+    kodIptal: () -> Unit = {}
 ) {
+    // Hafta 6: kayıt sonrası e-postaya gelen kod bekleniyorsa yalnızca kod ekranı gösterilir
+    durum.kodBekleyenEposta?.let { adres ->
+        KodEkrani(adres, durum.yukleniyor, pad, kodDogrula, kodTekrar, kodIptal)
+        return
+    }
     var eposta by rememberSaveable { mutableStateOf("") }
     var sifre by rememberSaveable { mutableStateOf("") }
     var bolum by rememberSaveable { mutableStateOf("") }

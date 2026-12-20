@@ -23,6 +23,9 @@ object HesapKurallari {
     fun silmeOnayiGecerli(yazi: String): Boolean =
         yazi.trim().uppercase(Locale.ROOT).replace('İ', 'I').replace('Ì', 'I') == "SIL"
 
+    /** E-postadaki doğrulama kodu: yalnızca rakam, 6-10 hane (Supabase kod uzunluğu ayarı) */
+    fun dogrulamaKoduGecerli(kod: String): Boolean = Regex("^\\d{6,10}$").matches(kod.trim())
+
     fun altDonemHatasi(yeni: String, mevcut: String): String? = when {
         yeni !in ALT_DONEMLER -> "Alt dönemi listeden seç"
         yeni == mevcut -> "Zaten bu alt dönemdesin"

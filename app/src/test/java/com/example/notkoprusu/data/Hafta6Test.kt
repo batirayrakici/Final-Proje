@@ -69,4 +69,13 @@ class Hafta6Test {
         assertEquals("Alt dönemi listeden seç", HesapKurallari.altDonemHatasi("9. sınıf", "1. sınıf Güz"))
         assertEquals("Alt dönemi listeden seç", HesapKurallari.altDonemHatasi("", "1. sınıf Güz"))
     }
+
+    @Test fun dogrulamaKodu() {
+        assertTrue(HesapKurallari.dogrulamaKoduGecerli("123456"))
+        assertTrue(HesapKurallari.dogrulamaKoduGecerli(" 12345678 "))
+        assertFalse(HesapKurallari.dogrulamaKoduGecerli("12345"))
+        assertFalse(HesapKurallari.dogrulamaKoduGecerli("12a456"))
+        assertFalse(HesapKurallari.dogrulamaKoduGecerli("12345678901"))
+        assertFalse(HesapKurallari.dogrulamaKoduGecerli(""))
+    }
 }

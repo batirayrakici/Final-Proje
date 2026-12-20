@@ -16,7 +16,14 @@ object HataMesaji {
             e.message.orEmpty().contains("email_not_confirmed", ignoreCase = true)
 
     fun cevir(e: Throwable, varsayilan: String): String = when {
-        onayBekliyor(e) -> "E-postanı doğrulaman gerekiyor. Gelen kutundaki bağlantıya bas, sonra Giriş yap."
+        onayBekliyor(e) -> "E-postanı doğrulaman gerekiyor. E-postana gelen kodu gir."
+        // Kod doğrulama (bu kontroller genel "invalid" eşlemesinden önce gelmeli)
+        e.message.orEmpty().contains("expired or is invalid", ignoreCase = true) ||
+            e.message.orEmpty().contains("otp_expired", ignoreCase = true) ->
+            "Kod yanlış ya da süresi dolmuş. \"Kodu tekrar gönder\"e basıp yeni kodu dene."
+        e.message.orEmpty().contains("only request this after", ignoreCase = true) ||
+            e.message.orEmpty().contains("rate limit", ignoreCase = true) ->
+            "Çok sık denedin. Bir dakika bekleyip tekrar dene."
         // Sunucu tetikleyicisi .edu.tr olmayan kaydı reddedince Supabase bu genel mesajı döner
         e.message.orEmpty().contains("Database error saving new user", ignoreCase = true) ->
             "Bu e-posta ile kayıt olunamadı. Üniversite e-postanı (.edu.tr) kullandığından emin ol."
