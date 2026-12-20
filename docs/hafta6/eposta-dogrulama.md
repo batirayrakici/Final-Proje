@@ -9,6 +9,14 @@ kodda bu sorun olmaz, Site URL ya da yönlendirme ayarı da gerekmez.
 - Kayıtlı ama doğrulamamış biri giriş yapmaya çalışırsa yine kod ekranı açılır; "Kodu tekrar gönder" yeni kod ister.
 - Kod: yalnızca rakam, 6-10 hane. Yanlış ya da süresi dolmuş kod Türkçe mesajla bildirilir.
 
+## Kurulum durumu (20 Aralık 2026, 21:50)
+- Özel SMTP açık: smtp.gmail.com:465, gönderen "NotKöprüsü". Parola panelde şifreli saklanır, depoda yoktur.
+- "Confirm signup" şablonu kodlu şablonla değiştirildi (kayıt sonrası panelde yeniden yüklenip doğrulandı).
+- "Confirm email" açık. Mevcut 11 hesabın hepsi zaten doğrulanmıştı, etkilenmedi.
+- Henüz denenmedi: gerçek bir e-posta kutusuyla uçtan uca kayıt > kod > giriş.
+- Henüz yok: Google Play inceleme hesabı ve hoca hesabı (`izinli_epostalar` boş).
+- Geri alma: Authentication > Sign In / Providers > Confirm email kapatılır.
+
 ## Supabase paneli (yalnızca hesap sahibi yapar)
 
 Sıra önemli. Eski sürüm (v7) kod ekranını bilmez; yeni kayıt olmaya çalışırsa takılır.
