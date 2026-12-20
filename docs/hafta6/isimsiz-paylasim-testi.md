@@ -20,3 +20,6 @@ Canlı Supabase veritabanında, `authenticated` rolüyle ve notun sahibi OLMAYAN
 
 ## Olası düzeltme (karar bekliyor)
 `owner_id` sütununu istemciden gizlemek için uygulamanın "Paylaşımlarım" ve "silme yetkisi" mantığı `owner_id` yerine sunucuda hesaplanan bir `benim` alanına (ör. güvenlik-invoker görünüm: `owner_id = auth.uid() as benim`) taşınmalı. Bu uygulama değişikliği gerektirir (yeni sürüm) ve eski sürümleri kırar. Alternatif: iddiayı "adın ve e-postan paylaşılmaz; takma kimlik aynı kişinin notlarını bağlayabilir" diye doğru yazmak (gizlilik politikası ve mağaza metni).
+
+## Öğrenci e-postası kısıtı (20.12.2026)
+`20261220_hafta6_ogrenci_eposta_kisiti.sql` canlıya uygulandı. Sınama (işlem geri alındı): `deneme@gmail.com` reddedildi, `ad.soyad@ogr.ornek.edu.tr` kabul edildi, `x@edu.tr.evil.com` reddedildi, boş e-posta reddedildi. Mevcut 11 hesap etkilenmedi (kural yalnızca yeni kayıt ve e-posta değişikliğinde çalışır).
