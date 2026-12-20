@@ -44,4 +44,29 @@ class Hafta6Test {
         assertTrue(TranskriptKurallari.hata(null) != null)
         assertEquals("Dosya boş", TranskriptKurallari.hata(ByteArray(0)))
     }
+
+    // Hesabım ekranı kuralları
+    @Test fun sifreKurallari() {
+        assertEquals("Mevcut şifreni yaz", HesapKurallari.sifreHatasi("", "yeni123", "yeni123"))
+        assertEquals("Yeni şifre en az 6 karakter olmalı", HesapKurallari.sifreHatasi("eski123", "abc", "abc"))
+        assertEquals("Yeni şifre mevcut şifrenle aynı olamaz", HesapKurallari.sifreHatasi("eski123", "eski123", "eski123"))
+        assertEquals("Yeni şifreler aynı değil", HesapKurallari.sifreHatasi("eski123", "yeni123", "yeni124"))
+        assertNull(HesapKurallari.sifreHatasi("eski123", "yeni123", "yeni123"))
+    }
+
+    @Test fun silmeOnayiSilYazilinca() {
+        assertTrue(HesapKurallari.silmeOnayiGecerli("SİL"))
+        assertTrue(HesapKurallari.silmeOnayiGecerli("sil"))
+        assertTrue(HesapKurallari.silmeOnayiGecerli(" SIL "))
+        assertFalse(HesapKurallari.silmeOnayiGecerli(""))
+        assertFalse(HesapKurallari.silmeOnayiGecerli("sill"))
+        assertFalse(HesapKurallari.silmeOnayiGecerli("evet"))
+    }
+
+    @Test fun altDonemKurallari() {
+        assertNull(HesapKurallari.altDonemHatasi("2. sınıf Bahar", "1. sınıf Güz"))
+        assertEquals("Zaten bu alt dönemdesin", HesapKurallari.altDonemHatasi("1. sınıf Güz", "1. sınıf Güz"))
+        assertEquals("Alt dönemi listeden seç", HesapKurallari.altDonemHatasi("9. sınıf", "1. sınıf Güz"))
+        assertEquals("Alt dönemi listeden seç", HesapKurallari.altDonemHatasi("", "1. sınıf Güz"))
+    }
 }

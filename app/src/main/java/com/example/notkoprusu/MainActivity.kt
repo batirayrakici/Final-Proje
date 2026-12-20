@@ -54,7 +54,7 @@ val HataKenar: Color @Composable get() = LocalPalet.current.hataKenar
 val HataYazi: Color @Composable get() = LocalPalet.current.hataYazi
 val Kirmizi: Color @Composable get() = LocalPalet.current.kirmizi
 
-enum class Ekran { NOTLAR, PAYLAS, BENIM, TRANSKRIPT }
+enum class Ekran { NOTLAR, PAYLAS, BENIM, TRANSKRIPT, HESAP }
 
 class MainActivity : ComponentActivity() {
     private val vm: NotViewModel by viewModels()
@@ -79,6 +79,8 @@ class MainActivity : ComponentActivity() {
                 val durum by vm.durum.collectAsStateWithLifecycle()
                 // rememberSaveable: ekran döndürülünce açık ekran kaybolmaz
                 var ekran by rememberSaveable { mutableStateOf(Ekran.NOTLAR) }
+                // Transkript ekranına Paylaş'tan ya da Hesabım'dan gelinir; geri dönüş geldiği yere olur
+                var transkriptDonus by rememberSaveable { mutableStateOf(Ekran.PAYLAS) }
                 val snack = remember { SnackbarHostState() }
 
                 LaunchedEffect(durum.mesaj) {
@@ -95,18 +97,24 @@ class MainActivity : ComponentActivity() {
                         PdfEkrani(acikPdf, pad, geri = vm::pdfKapat, kaydet = vm::pdfKaydet)
                     } else when (ekran) {
                         Ekran.NOTLAR -> NotlarEkrani(durum, pad,
-                            paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, cikis = vm::cikis,
-                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar,
+                            paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, hesap = { ekran = Ekran.HESAP },
+                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar)
+                        Ekran.PAYLAS -> PaylasEkrani(durum, pad,
+                            gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR },
+                            transkriptAc = { transkriptDonus = Ekran.PAYLAS; ekran = Ekran.TRANSKRIPT })
+                        Ekran.TRANSKRIPT -> TranskriptEkrani(durum, pad,
+                            dogrula = { uri -> vm.transkriptDogrula(uri) { ekran = transkriptDonus } }, geri = { ekran = transkriptDonus })
+                        Ekran.HESAP -> HesapEkrani(durum, pad,
+                            altDonemDegistir = { d -> vm.altDonemDegistir(d) { ekran = Ekran.NOTLAR } },
+                            sifreDegistir = { m, y, t, tamam -> vm.sifreDegistir(m, y, t, tamam) },
+                            hesapSil = { onay -> vm.hesapSil(onay) { ekran = Ekran.NOTLAR } },
+                            transkriptAc = { transkriptDonus = Ekran.HESAP; ekran = Ekran.TRANSKRIPT },
+                            cikis = { ekran = Ekran.NOTLAR; vm.cikis() }, geri = { ekran = Ekran.NOTLAR },
                             koyuMu = koyu,
                             temaDegistir = {
                                 tema = if (koyu) "acik" else "koyu"
                                 ayarlar.edit().putString("tema", tema).apply()
                             })
-                        Ekran.PAYLAS -> PaylasEkrani(durum, pad,
-                            gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR },
-                            transkriptAc = { ekran = Ekran.TRANSKRIPT })
-                        Ekran.TRANSKRIPT -> TranskriptEkrani(durum, pad,
-                            dogrula = { uri -> vm.transkriptDogrula(uri) { ekran = Ekran.PAYLAS } }, geri = { ekran = Ekran.PAYLAS })
                         Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc,
                             aktar = vm::pdfeAktar)
                     }

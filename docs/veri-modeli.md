@@ -25,3 +25,9 @@ Hafta 2'de Firebase seçilmişti. Hafta 3'te ücretli plan/kart gereksinimi (öz
 - `notlar.harf_notu_beyan`: `false` ise harf notu transkriptten doğrulanmıştır ("✓ transkript"), `true` ise öğrencinin beyanıdır.
 - Transkript PDF'i hiçbir tabloya ya da Storage'a yazılmaz; saklanan tek şey yukarıdaki tablolardır. T.C. kimlik no ve ad hiç okunmaz/saklanmaz.
 - Zorunluluğu açmak: `update public.sunucu_ayarlari set deger = 'true' where anahtar = 'transkript_zorunlu';`
+
+## Hafta 6: Hesabım
+
+- `profiller`: kullanıcı yalnızca kendi satırının `alt_donem` sütununu güncelleyebilir (sütun yetkisi + RLS `profil alt donem guncelleme`); `bolum_id` ve `id` değişmez. `alt_donem` CHECK ile dört değerden biridir.
+- Şifre değiştirme: uygulama önce mevcut şifreyle yeniden giriş yapar, sonra `auth.updateUser` ile yeni şifreyi yazar.
+- Hesap silme: `hesap-sil` Edge Function'ı (`verify_jwt=true`). Kimlik JWT'den alınır, istekten alınmaz. Sırasıyla `not-dosyalari/<uid>/` altındaki PDF'leri siler, sonra `auth.users` satırını siler; `profiller`, `notlar`, `dogrulanmis_dersler`, `transkript_dogrulamalari` satırları `ON DELETE CASCADE` ile gider.

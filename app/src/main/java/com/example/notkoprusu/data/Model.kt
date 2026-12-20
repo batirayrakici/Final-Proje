@@ -78,6 +78,9 @@ data class DogrulanmisDers(
 data class TranskriptIstegi(@SerialName("pdf_base64") val pdfBase64: String, val riza: Boolean)
 
 @Serializable
+data class HesapSilIstegi(val onay: Boolean)
+
+@Serializable
 data class TranskriptYaniti(val universite: String = "", val dersler: List<DogrulanmisDers> = emptyList())
 
 /** Hafta 5: not_ara() sonucu. alinti: eşleşme PDF metnindeyse ⟦ ⟧ işaretli kısa parça */

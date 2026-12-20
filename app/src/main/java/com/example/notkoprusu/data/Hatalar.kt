@@ -21,6 +21,11 @@ object HataMesaji {
         e.message.orEmpty().contains("Database error saving new user", ignoreCase = true) ->
             "Bu e-posta ile kayıt olunamadı. Üniversite e-postanı (.edu.tr) kullandığından emin ol."
         e is IllegalArgumentException && !e.message.isNullOrBlank() -> e.message!!
+        e is IllegalStateException && !e.message.isNullOrBlank() && e.message!!.startsWith("Alt dönem") -> e.message!!
+        // Şifre değiştirme: Supabase'in İngilizce mesajları
+        e.message.orEmpty().contains("should be different", ignoreCase = true) -> "Yeni şifre mevcut şifrenle aynı olamaz"
+        e.message.orEmpty().contains("weak", ignoreCase = true) && e.message.orEmpty().contains("password", ignoreCase = true) ->
+            "Bu şifre çok kolay tahmin ediliyor. Daha uzun ve farklı bir şifre seç."
         agHatasi(e) -> "İnternet bağlantısı yok. Bağlantı gelince tekrar dene."
         // Hafta 5: "not-paylas" Edge Function'ı reddederse {"hata": "..."} döner; o mesaj aynen gösterilir
         e is RestException && sunucuMesaji(e.message.orEmpty() + " " + e.error) != null ->

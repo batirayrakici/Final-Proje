@@ -76,3 +76,10 @@ fun OnizlemeBaglantiYok() = Cerceve {
     NotlarEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici,
         listeHatasi = "İnternet bağlantısı yok. Bağlantı gelince tekrar dene."), PaddingValues(0.dp), {}, {}, {})
 }
+
+@Preview(name = "8 Hesabim", showBackground = true, widthDp = 360, heightDp = 1200)
+@Composable
+fun OnizlemeHesap() = Cerceve {
+    HesapEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, eposta = "ornek@ogr.okul.edu.tr"), PaddingValues(0.dp),
+        {}, { _, _, _, _ -> }, {}, {}, {}, {})
+}

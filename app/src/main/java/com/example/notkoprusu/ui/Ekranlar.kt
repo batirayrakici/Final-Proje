@@ -40,6 +40,7 @@ import com.example.notkoprusu.R
 import com.example.notkoprusu.data.Alinti
 import com.example.notkoprusu.data.Dogrulama
 import com.example.notkoprusu.data.EpostaKurallari
+import com.example.notkoprusu.data.HesapKurallari
 import com.example.notkoprusu.data.PdfAktarim
 import com.example.notkoprusu.data.NotArama
 import com.example.notkoprusu.data.PdfDosya
@@ -165,10 +166,9 @@ fun GirisEkrani(
 
 @Composable
 fun NotlarEkrani(
-    durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, cikis: () -> Unit,
+    durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, hesap: () -> Unit,
     yenile: () -> Unit = {}, pdfAc: (Not) -> Unit = {},
-    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> },
-    koyuMu: Boolean = false, temaDegistir: () -> Unit = {}
+    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> }
 ) {
     // Çekirdek özellik 2: arama + dönem + harf notu filtresi (rememberSaveable: döndürünce kaybolmaz)
     var arama by rememberSaveable { mutableStateOf("") }
@@ -192,9 +192,8 @@ fun NotlarEkrani(
             Text("Notlar", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
             Row {
                 TextButton(onClick = benim) { Text("Paylaşımlarım", color = Lacivert) }
-                // Geri bildirim (Hafta 5): uygulama içinden koyu/açık mod
-                TextButton(onClick = temaDegistir) { Text(if (koyuMu) "Açık mod" else "Koyu mod", color = Lacivert) }
-                TextButton(onClick = cikis) { Text("Çıkış", color = Lacivert) }
+                // Hafta 6: koyu/açık mod ve çıkış artık Hesabım ekranında
+                TextButton(onClick = hesap) { Text("Hesabım", color = Lacivert) }
             }
         }
 
@@ -499,6 +498,128 @@ fun TranskriptEkrani(durum: UiDurum, pad: PaddingValues, dogrula: (Uri) -> Unit,
         }
         Text("Bu kontrol belgenin içindeki ders ve notlara ve okul e-postana bakar. Sahte düzenlenmiş bir belgeyi kesin olarak yakalayamaz.",
             color = Gri, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun Kutu(baslik: String, icerik: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().background(AlanZemin, Sekil).border(1.dp, Kenar, Sekil).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(baslik, color = Lacivert, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        icerik()
+    }
+}
+
+@Composable
+private fun BilgiSatiri(etiket: String, deger: String) {
+    Column {
+        Text(etiket, color = Gri, fontSize = 13.sp)
+        Text(deger.ifBlank { "—" }, color = Lacivert, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/**
+ * Hafta 6: Hesabım. Bilgiler, alt dönem değiştirme, transkript durumu, görünüm, şifre, çıkış ve hesabı silme.
+ * Şifre alanları rememberSaveable değil remember: şifre ekran döndürülünce kayıtlı duruma yazılmasın.
+ */
+@Composable
+fun HesapEkrani(
+    durum: UiDurum, pad: PaddingValues,
+    altDonemDegistir: (String) -> Unit, sifreDegistir: (String, String, String, () -> Unit) -> Unit,
+    hesapSil: (String) -> Unit, transkriptAc: () -> Unit, cikis: () -> Unit, geri: () -> Unit,
+    koyuMu: Boolean = false, temaDegistir: () -> Unit = {}
+) {
+    val k = durum.kullanici
+    var yeniDonem by rememberSaveable { mutableStateOf("") }
+    var mevcutSifre by remember { mutableStateOf("") }
+    var yeniSifre by remember { mutableStateOf("") }
+    var tekrarSifre by remember { mutableStateOf("") }
+    var silDialog by rememberSaveable { mutableStateOf(false) }
+    var silYazi by remember { mutableStateOf("") }
+    val donemHatasi = HesapKurallari.altDonemHatasi(yeniDonem, k?.altDonem.orEmpty())
+
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(20.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+        Text("Hesabım", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+
+        Kutu("Bilgilerim") {
+            BilgiSatiri("E-posta", durum.eposta)
+            BilgiSatiri("Bölüm", k?.bolumId.orEmpty())
+            BilgiSatiri("Alt dönem", k?.altDonem.orEmpty())
+            Text("Bölümün değiştirilemez. Başka bölüm için yeni hesap açman gerekir.", color = Gri, fontSize = 13.sp)
+        }
+
+        Kutu("Alt dönemini değiştir") {
+            Text("Sınıf atladığında güncelle: yalnızca seçtiğin alt dönem için paylaşılan notları görürsün.", color = Gri, fontSize = 14.sp)
+            Secim("Yeni alt dönem", yeniDonem, "Seç", HesapKurallari.ALT_DONEMLER) { yeniDonem = it }
+            if (yeniDonem.isNotEmpty() && donemHatasi != null) Text(donemHatasi, color = Kirmizi, fontSize = 13.sp)
+            AnaButon("Alt dönemi güncelle", yeniDonem.isNotEmpty() && donemHatasi == null && !durum.yukleniyor) {
+                altDonemDegistir(yeniDonem); yeniDonem = ""
+            }
+        }
+
+        Kutu("Transkript") {
+            val t = durum.transkript
+            Text(
+                when {
+                    t == null -> "Durum alınamadı. Bağlantını kontrol edip tekrar aç."
+                    t.izinli -> "Hesabın transkript doğrulamasından muaf."
+                    t.dogrulandi -> "✓ Doğrulandı (${durum.dogrulanmisDersler.size} ders)"
+                    else -> "Henüz doğrulanmadı. Not paylaşmak için transkriptini doğrulaman gerekebilir."
+                },
+                color = if (t?.dogrulandi == true || t?.izinli == true) Yesil else Gri, fontSize = 15.sp, fontWeight = FontWeight.Medium
+            )
+            if (t != null && !t.izinli) AnaButon(if (t.dogrulandi) "Transkriptimi yenile" else "Transkriptimi doğrula", !durum.yukleniyor, transkriptAc)
+        }
+
+        Kutu("Görünüm") {
+            AnaButon(if (koyuMu) "Açık moda geç" else "Koyu moda geç", true, temaDegistir)
+        }
+
+        Kutu("Şifreni değiştir") {
+            Alan("Mevcut şifre", mevcutSifre, "Mevcut şifren", { mevcutSifre = it }, sifre = true)
+            Alan("Yeni şifre", yeniSifre, "En az ${HesapKurallari.MIN_SIFRE} karakter", { yeniSifre = it }, sifre = true)
+            Alan("Yeni şifre (tekrar)", tekrarSifre, "Yeni şifreyi tekrar yaz", { tekrarSifre = it }, sifre = true)
+            AnaButon("Şifreyi değiştir", mevcutSifre.isNotEmpty() && yeniSifre.isNotEmpty() && !durum.yukleniyor) {
+                sifreDegistir(mevcutSifre, yeniSifre, tekrarSifre) { mevcutSifre = ""; yeniSifre = ""; tekrarSifre = "" }
+            }
+        }
+
+        OutlinedButton(onClick = cikis, shape = Sekil, border = BorderStroke(1.dp, Lacivert),
+            modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text("Çıkış yap", color = Lacivert, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        }
+
+        Kutu("Hesabı sil") {
+            Text("Hesabın, yüklediğin tüm PDF'ler, paylaştığın notlar ve transkriptten okunan dersler kalıcı olarak silinir. Bu geri alınamaz.",
+                color = Gri, fontSize = 14.sp)
+            Button(onClick = { silYazi = ""; silDialog = true }, enabled = !durum.yukleniyor, shape = Sekil,
+                colors = ButtonDefaults.buttonColors(containerColor = Kirmizi, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text("Hesabımı sil", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
+        }
+    }
+
+    if (silDialog) {
+        AlertDialog(
+            onDismissRequest = { silDialog = false },
+            title = { Text("Hesabını silmek istediğine emin misin?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Tüm notların ve PDF'lerin silinir, geri alınamaz. Onaylamak için SİL yaz.")
+                    OutlinedTextField(silYazi, { silYazi = it.take(10) }, singleLine = true, shape = Sekil, colors = alanRenkleri(),
+                        placeholder = { Text("SİL", color = Gri) }, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { silDialog = false; hesapSil(silYazi) }, enabled = HesapKurallari.silmeOnayiGecerli(silYazi)) {
+                    Text("Hesabı sil", color = if (HesapKurallari.silmeOnayiGecerli(silYazi)) Kirmizi else Gri, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { silDialog = false }) { Text("Vazgeç", color = Lacivert) } }
+        )
     }
 }
 

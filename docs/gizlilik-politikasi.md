@@ -45,7 +45,9 @@ Hesabınız ve paylaştığınız notlar, siz silene ya da silinmesini isteyene 
 ## 5. Verilerinizi silme
 
 - **Bir notu silmek:** Uygulamada "Paylaşımlarım" ekranında notun altındaki "Sil" düğmesine basın. Not ve bağlı PDF dosyası sunucudan silinir.
-- **Hesabınızı ve tüm verilerinizi silmek:** Kayıtlı e-posta adresinizden **batirayr@gmail.com** adresine "NotKöprüsü hesap silme" konulu bir e-posta gönderin. Hesabınız, profil bilgileriniz, paylaştığınız tüm notlar ve PDF dosyaları en geç 30 gün içinde kalıcı olarak silinir ve size bilgi verilir.
+- **Hesabınızı ve tüm verilerinizi silmek (uygulama içinden):** Notlar ekranında "Hesabım" > "Hesabımı sil" yolunu izleyin, açılan kutuya SİL yazarak onaylayın. Hesabınız, profil bilgileriniz, paylaştığınız tüm notlar, PDF dosyaları ve transkriptten okunan dersler hemen ve kalıcı olarak silinir; geri alınamaz.
+- **Uygulamaya erişemiyorsanız:** Kayıtlı e-posta adresinizden **batirayr@gmail.com** adresine "NotKöprüsü hesap silme" konulu bir e-posta gönderin. Aynı veriler en geç 30 gün içinde silinir ve size bilgi verilir.
+- **Alt dönem ve şifre:** "Hesabım" ekranından alt dönemini ve şifreni değiştirebilirsin. Bölüm bilgisi değiştirilemez.
 
 ## 6. Çocuklar
 

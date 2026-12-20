@@ -29,6 +29,11 @@ alter table public.notlar enable row level security;
 -- profiller: yalnızca kendisi
 create policy "profil okuma" on public.profiller for select using (auth.uid() = id);
 create policy "profil ekleme" on public.profiller for insert with check (auth.uid() = id);
+-- Hafta 6 (Hesabım): yalnızca kendi satırının alt_donem sütunu güncellenebilir (bölüm değişmez)
+revoke update on public.profiller from anon, authenticated;
+grant update (alt_donem) on public.profiller to authenticated;
+create policy "profil alt donem guncelleme" on public.profiller for update to authenticated
+  using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 
 -- notlar: okuma = sahibi veya aynı bölüm + hedef alt dönemdeki kullanıcı
 create policy "not okuma" on public.notlar for select using (

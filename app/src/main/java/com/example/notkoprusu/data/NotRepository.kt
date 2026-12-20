@@ -43,6 +43,7 @@ class NotRepository {
     }
 
     val uid: String? get() = client.auth.currentUserOrNull()?.id
+    val eposta: String? get() = client.auth.currentUserOrNull()?.email
 
     suspend fun oturumuYukle(): Boolean {
         client.auth.awaitInitialization()
@@ -86,6 +87,40 @@ class NotRepository {
     }
 
     suspend fun cikis() = client.auth.signOut()
+
+    /**
+     * Hafta 6 (Hesabım): alt dönemi değiştirir. Sunucuda yalnızca kendi satırının alt_donem sütunu
+     * güncellenebilir (RLS + sütun yetkisi); bölüm değişmez. Güncel profili döndürür.
+     */
+    suspend fun altDonemGuncelle(yeni: String): Kullanici {
+        val id = uid ?: throw IllegalStateException("Oturum yok")
+        require(yeni in HesapKurallari.ALT_DONEMLER) { "Alt dönemi listeden seç" }
+        client.from("profiller").update({ set("alt_donem", yeni) }) { filter { eq("id", id) } }
+        val k = kullaniciGetir()
+        if (k == null || k.altDonem != yeni) throw IllegalStateException("Alt dönem güncellenemedi")
+        return k
+    }
+
+    /** Hafta 6 (Hesabım): mevcut şifre yeniden doğrulanır, sonra yeni şifre yazılır */
+    suspend fun sifreDegistir(mevcut: String, yeni: String) {
+        val eposta = client.auth.currentUserOrNull()?.email ?: throw IllegalStateException("Oturum yok")
+        try {
+            client.auth.signInWith(Email) { email = eposta; password = mevcut }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || HataMesaji.agHatasi(e)) throw e
+            throw IllegalArgumentException("Mevcut şifren yanlış")
+        }
+        client.auth.updateUser { password = yeni }
+    }
+
+    /**
+     * Hafta 6 (Hesabım): "hesap-sil" fonksiyonu çağıranın hesabını, PDF'lerini ve tüm satırlarını siler.
+     * Başarılıysa yerel oturum da kapatılır.
+     */
+    suspend fun hesapSil() {
+        client.functions.invoke("hesap-sil", HesapSilIstegi(onay = true))
+        try { client.auth.signOut() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
+    }
 
     /** Aynı bölümün, kullanıcının alt dönemini hedefleyen notları; en yeni üstte (RLS de aynı kuralı uygular) */
     suspend fun notlar(bolumId: String, altDonem: String): List<Not> =

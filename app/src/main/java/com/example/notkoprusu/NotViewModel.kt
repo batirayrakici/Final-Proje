@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 data class UiDurum(
     val girisYapildi: Boolean = false,
     val kullanici: Kullanici? = null,
+    /** Hafta 6 (Hesabım): oturumdaki e-posta */
+    val eposta: String = "",
     val notlar: List<Not> = emptyList(),
     val benimNotlarim: List<Not> = emptyList(),
     val yukleniyor: Boolean = false,
@@ -99,6 +101,58 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) { }
+    }
+
+    /**
+     * Hafta 6 (Hesabım): alt dönem değişince hangi notların görüneceği de değişir; eski liste temizlenir,
+     * yeni dönemin notları çekilir. Hata olursa eski dönem geçerli kalır.
+     */
+    fun altDonemDegistir(yeni: String, basarili: () -> Unit) = viewModelScope.launch {
+        val eski = _durum.value.kullanici?.altDonem.orEmpty()
+        HesapKurallari.altDonemHatasi(yeni, eski)?.let { hata -> _durum.update { it.copy(mesaj = hata) }; return@launch }
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            val k = repo.altDonemGuncelle(yeni)
+            _durum.update { it.copy(yukleniyor = false, kullanici = k, notlar = emptyList(), listeGeldi = false,
+                icerikSonuclari = emptyMap(), icerikSorgusu = "", mesaj = "Alt dönemin güncellendi: ${k.altDonem}") }
+            basarili()
+            yenile()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Alt dönem güncellenemedi")) }
+        }
+    }
+
+    fun sifreDegistir(mevcut: String, yeni: String, tekrar: String, basarili: () -> Unit) = viewModelScope.launch {
+        HesapKurallari.sifreHatasi(mevcut, yeni, tekrar)?.let { hata -> _durum.update { it.copy(mesaj = hata) }; return@launch }
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            repo.sifreDegistir(mevcut, yeni)
+            _durum.update { it.copy(yukleniyor = false, mesaj = "Şifren değiştirildi") }
+            basarili()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Şifre değiştirilemedi")) }
+        }
+    }
+
+    /** Hesap, PDF'ler ve tüm kayıtlar sunucuda silinir; başarılıysa giriş ekranına dönülür */
+    fun hesapSil(onay: String, basarili: () -> Unit) = viewModelScope.launch {
+        if (!HesapKurallari.silmeOnayiGecerli(onay)) {
+            _durum.update { it.copy(mesaj = "Silmek için SİL yaz") }; return@launch
+        }
+        _durum.update { it.copy(yukleniyor = true) }
+        try {
+            repo.hesapSil()
+            _durum.value = UiDurum(mesaj = "Hesabın ve tüm verilerin silindi")
+            basarili()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _durum.update { it.copy(yukleniyor = false, mesaj = HataMesaji.cevir(e, "Hesap silinemedi")) }
+        }
     }
 
     fun cikis() = viewModelScope.launch {
@@ -244,7 +298,7 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
                 val b = async { repo.benimNotlarim() }
                 a.await() to b.await()
             }
-            _durum.update { it.copy(kullanici = k, notlar = liste, benimNotlarim = benim,
+            _durum.update { it.copy(kullanici = k, eposta = repo.eposta.orEmpty(), notlar = liste, benimNotlarim = benim,
                 listeYukleniyor = false, listeHatasi = null, listeGeldi = true) }
             transkriptiYukle()
         } catch (e: CancellationException) {
