@@ -26,10 +26,10 @@ Sorular Google'ın [yardım sayfasından](https://support.google.com/googleplay/
 
 ## 3. Üretime hazırlık
 **Testten öğrendiklerinle ne değiştirdin?**
-> Koyu mod ve uygulama içi mod düğmesi eklendi, durum çubuğu okunurluğu düzeltildi (0.7.0). Kayıt okul e-postası ve doğrulama koduyla sınırlandı, transkript doğrulaması ve uygulama içinden hesap silme eklendi (0.8.0).
+> Koyu mod ve uygulama içi mod düğmesi eklendi, durum çubuğu okunurluğu düzeltildi (0.7.0). Kayıt okul e-postası ve doğrulama koduyla sınırlandı, transkript doğrulaması ve uygulama içinden hesap silme eklendi (0.8.0). Notlar yayınlanmadan önce onaylanıyor; şikâyet düğmesi ve kullanım koşulları eklendi (0.9.0).
 
 **Hazır olduğuna nasıl karar verdin?**
-> 14 senaryoluk test planının uygulanabilir 13 senaryosu geçti (biri gerçek telefonda). 42 birim testi ve 8 sunucu testi geçiyor. Erişim kuralları farklı bölüm ve dönemdeki hesaplarla sunucuda denendi. Sürüm 0.8.0 Google incelemesinden geçti.
+> 14 senaryoluk test planının uygulanabilir 13 senaryosu geçti (biri gerçek telefonda). 49 birim testi, 9 transkript testi ve 34 veritabanı kuralı senaryosu geçiyor. Erişim kuralları farklı bölüm ve dönemdeki hesaplarla sunucuda denendi. Sürüm 0.9.0 Google incelemesinden geçti.
 
 ## Başvurudan önce kontrol
 - [ ] Panelde "12 test kullanıcısı kesintisiz 14 gün" işaretli

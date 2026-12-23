@@ -9,9 +9,10 @@
 - [x] Onay ekranı onaylayan hesapla emülatörde denendi: reddetme (sebep zorunlu), onaylama, şikâyet, şikâyetin kapanması
 - [x] "Oturum açma bilgileri" talimatı aşağıdaki metinle güncellendi
 - [x] AAB Play'e yüklendi ve incelemeye gönderildi (23.12.2026, 20:47). Play'in iki uyarısı engel değil: kod gösterme dosyası ve yerel hata ayıklama sembolleri yok
+- [x] İncelemeden geçti, 23.12.2026 21:17'de Alpha'da yayına girdi
 
 ## Açık kalanlar
-- [ ] Google incelemesi sonuçlanmadı
+- [ ] Sürüm 9 için imzalı APK üretilmedi (teslimdeki APK sürüm 8)
 - [ ] Sürüm 9 gerçek telefonda denenmedi (yalnız emülatör)
 - [ ] "2. sınıf Güz" listesinde yalnız örnek rehber notu var; onaylanmış gerçek ders notu yok
 
