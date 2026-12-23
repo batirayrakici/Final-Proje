@@ -119,6 +119,10 @@ Deno.serve(async (req) => {
     return yanit({ hata: mesaj }, durum);
   };
 
+  // Bir nota bağlı dosya için ikinci istek kabul edilmez; reddet() yayındaki notun PDF'ini silmesin
+  const { data: bagli } = await admin.from("notlar").select("id").eq("dosya_yolu", yol).limit(1);
+  if (bagli && bagli.length > 0) return yanit({ hata: "Bu dosya zaten bir nota bağlı" }, 409);
+
   // Sürüm 9: her paylaşımda kullanım koşulları ve doğruluk beyanı kabul edilir (eski sürümler bu alanı göndermez)
   if (govde.kosul_kabul !== true) {
     return await reddet("Paylaşmak için kullanım koşullarını kabul etmelisin. Uygulamayı Play Store'dan güncelle.", 400);
