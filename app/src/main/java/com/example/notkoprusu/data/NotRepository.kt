@@ -38,7 +38,7 @@ class NotRepository {
         private val NOT_SUTUNLARI = Columns.list(
             "id", "owner_id", "bolum_id", "ders_adi", "hoca_adi", "donem", "harf_notu", "harf_notu_beyan",
             "baslik", "sayfa_sayisi", "hedef_alt_donem", "anonim", "olusturma_zamani", "dosya_yolu",
-            "aciklama", "icerik_var"
+            "aciklama", "icerik_var", "durum", "red_nedeni"
         )
         private val json = Json { ignoreUnknownKeys = true }
     }
@@ -138,7 +138,7 @@ class NotRepository {
     /** Aynı bölümün, kullanıcının alt dönemini hedefleyen notları; en yeni üstte (RLS de aynı kuralı uygular) */
     suspend fun notlar(bolumId: String, altDonem: String): List<Not> =
         client.from("notlar").select(NOT_SUTUNLARI) {
-            filter { eq("bolum_id", bolumId); eq("hedef_alt_donem", altDonem) }
+            filter { eq("bolum_id", bolumId); eq("hedef_alt_donem", altDonem); eq("durum", NotDurumu.ONAYLI) }
             order("olusturma_zamani", Order.DESCENDING)
         }.decodeList<Not>()
 
@@ -169,7 +169,7 @@ class NotRepository {
             val yanit = client.functions.invoke(
                 "not-paylas",
                 PaylasIstegi(yol, not.dersAdi, not.hocaAdi, NotArama.normalDonem(not.donem), not.harfNotu,
-                    not.baslik, not.hedefAltDonem, not.aciklama?.trim()?.ifEmpty { null })
+                    not.baslik, not.hedefAltDonem, not.aciklama?.trim()?.ifEmpty { null }, kosulKabul = true)
             )
             return json.decodeFromString<Not>(yanit.bodyAsText())
         } catch (e: Exception) {
@@ -210,6 +210,30 @@ class NotRepository {
 
     /** PDF'i indirir; erişim Storage RLS ile bölüm + hedef alt dönemle sınırlıdır */
     suspend fun pdfIndir(yol: String): ByteArray = dosyalar.downloadAuthenticated(yol)
+
+    /** Sürüm 9: bu hesap not onaylayabiliyor mu? (onaylayanlar tablosu, yalnızca panelden eklenir) */
+    suspend fun onayYetkim(): Boolean =
+        client.postgrest.rpc("onay_yetkim", buildJsonObject { }).decodeAs<Boolean>()
+
+    /** Onay bekleyen ve şikâyet edilen notlar. Kendi notların gelmez; kimse kendi notunu onaylayamaz. */
+    suspend fun onayListesi(): List<Not> =
+        client.postgrest.rpc("onay_listesi", buildJsonObject { }).decodeList<Not>()
+
+    suspend fun notKarar(notId: String, onayla: Boolean, neden: String?) {
+        client.postgrest.rpc("not_karar", buildJsonObject {
+            put("not_id", notId)
+            put("karar", if (onayla) NotDurumu.ONAYLI else NotDurumu.REDDEDILDI)
+            put("neden", neden)
+        })
+    }
+
+    suspend fun sikayetEt(notId: String, sebep: String, aciklama: String?) {
+        client.postgrest.rpc("not_sikayet", buildJsonObject {
+            put("not_id", notId)
+            put("sebep", sebep)
+            put("aciklama", aciklama)
+        })
+    }
 
     suspend fun notSil(not: Not) {
         client.from("notlar").delete { filter { eq("id", not.id) } }

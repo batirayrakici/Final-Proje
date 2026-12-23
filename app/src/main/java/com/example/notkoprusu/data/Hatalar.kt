@@ -37,6 +37,8 @@ object HataMesaji {
         // Hafta 5: "not-paylas" Edge Function'ı reddederse {"hata": "..."} döner; o mesaj aynen gösterilir
         e is RestException && sunucuMesaji(e.message.orEmpty() + " " + e.error) != null ->
             sunucuMesaji(e.message.orEmpty() + " " + e.error)!!
+        // Sürüm 9: veritabanı kuralları kullanıcıya gösterilecek mesajı "NK: " ile başlatır
+        veritabaniMesaji(e.message.orEmpty()) != null -> veritabaniMesaji(e.message.orEmpty())!!
         // Storage (kısıt): sunucu tarafı tür/boyut/erişim reddi
         e is RestException && e.message.orEmpty().contains("mime", ignoreCase = true) -> "Yalnızca PDF yüklenebilir"
         e is RestException && (e.message.orEmpty().contains("maximum allowed size", ignoreCase = true) ||
@@ -59,6 +61,12 @@ object HataMesaji {
         HATA_ALANI.find(metin)?.groupValues?.get(1)
             ?.replace("\\\"", "\"")?.replace("\\n", " ")?.replace("\\\\", "\\")
             ?.takeIf { it.isNotBlank() }
+
+    private val NK_MESAJI = Regex("NK: ([^\\n\"]+)")
+
+    /** Veritabanı fonksiyonunun "NK: ..." mesajını çıkarır; yoksa null */
+    fun veritabaniMesaji(metin: String): String? =
+        NK_MESAJI.find(metin)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
 
     /** Ağ kesikken Ktor/Supabase bu türleri fırlatır; neden zincirinde de aranır */
     fun agHatasi(e: Throwable): Boolean {

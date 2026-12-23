@@ -42,7 +42,10 @@ data class UiDurum(
     val icerikAraniyor: Boolean = false,
     /** Hafta 6: transkript durumu (null: henüz alınamadı) ve transkriptten okunan dersler */
     val transkript: TranskriptDurumu? = null,
-    val dogrulanmisDersler: List<DogrulanmisDers> = emptyList()
+    val dogrulanmisDersler: List<DogrulanmisDers> = emptyList(),
+    /** Sürüm 9: bu hesap not onaylayabiliyor mu ve onay bekleyen / şikâyet edilen notlar */
+    val onayYetkisi: Boolean = false,
+    val onayListesi: List<Not> = emptyList()
 )
 
 data class AcikPdf(val notId: String, val baslik: String, val dosya: String)
@@ -231,7 +234,7 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
             }
             // Hafta 5: sunucu PDF'i yeniden doğrular ve metnini çıkarır
             val kayit = repo.notPaylas(gonderilecek.copy(bolumId = profil.bolumId), baytlar)
-            val mesaj = PaylasimMesaji.olustur(kayit.icerikVar, gonderilecek.hedefAltDonem, profil.altDonem)
+            val mesaj = PaylasimMesaji.olustur(kayit.icerikVar, gonderilecek.hedefAltDonem)
             _durum.update { it.copy(yukleniyor = false, mesaj = mesaj) }
             yenile(); basarili()
         } catch (e: CancellationException) {
@@ -321,6 +324,31 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Yetki ve onay listesi; alınamazsa eski değer kalır, Notlar ekranını bozmaz */
+    private suspend fun onayYukle() {
+        try {
+            val yetki = repo.onayYetkim()
+            val liste = if (yetki) repo.onayListesi() else emptyList()
+            _durum.update { it.copy(onayYetkisi = yetki, onayListesi = liste) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) { }
+    }
+
+    /** Sürüm 9: onaylayanın kararı. Yetkiyi ve "kendi notunu onaylayamaz" kuralını sunucu denetler. */
+    fun notKarar(not: Not, onayla: Boolean, neden: String = "") = islem("Karar kaydedilemedi") {
+        repo.notKarar(not.id, onayla, neden.trim().ifEmpty { null })
+        _durum.update { it.copy(mesaj = if (onayla) "\"${not.baslik}\" yayınlandı" else "\"${not.baslik}\" reddedildi",
+            onayListesi = it.onayListesi.filter { n -> n.id != not.id }) }
+        yenile()
+    }
+
+    fun sikayetEt(not: Not, sebep: String, aciklama: String) = islem("Şikâyet gönderilemedi") {
+        repo.sikayetEt(not.id, sebep, aciklama.trim().ifEmpty { null })
+        _durum.update { it.copy(mesaj = "Şikâyetin alındı. İncelenecek.") }
+        yenile()
+    }
+
     fun sil(not: Not) = islem("Silinemedi") { repo.notSil(not); yenile() }
 
     /**
@@ -345,6 +373,7 @@ class NotViewModel(app: Application) : AndroidViewModel(app) {
             _durum.update { it.copy(kullanici = k, eposta = repo.eposta.orEmpty(), notlar = liste, benimNotlarim = benim,
                 listeYukleniyor = false, listeHatasi = null, listeGeldi = true) }
             transkriptiYukle()
+            onayYukle()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

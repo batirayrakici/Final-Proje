@@ -8,6 +8,7 @@ alter table public.notlar
   add column if not exists onaylayan uuid references auth.users (id) on delete set null,
   add column if not exists onay_zamani timestamptz,
   add column if not exists red_nedeni text check (red_nedeni is null or char_length(red_nedeni) between 1 and 300),
+  add column if not exists kosul_zamani timestamptz,   -- paylaşanın kullanım koşullarını kabul ettiği an
   add column if not exists dosya_ozeti text;   -- PDF'in SHA-256'sı; aynı dosya ikinci kez paylaşılamaz
 
 create unique index if not exists notlar_dosya_ozeti_tek on public.notlar (dosya_ozeti)
@@ -54,16 +55,16 @@ declare
 begin
   select owner_id, bolum_id, durum into n from public.notlar where id = not_id for update;
   if n is null or not public.onaylayabilir(n.bolum_id) then
-    raise exception 'Bu notu onaylama yetkin yok' using errcode = '42501';
+    raise exception 'NK: Bu notu onaylama yetkin yok' using errcode = '42501';
   end if;
   if n.owner_id = (select auth.uid()) then
-    raise exception 'Kendi notunu onaylayamazsın' using errcode = '42501';
+    raise exception 'NK: Kendi notunu onaylayamazsın' using errcode = '42501';
   end if;
   if karar not in ('onayli', 'reddedildi') then
-    raise exception 'Karar onayli ya da reddedildi olmalı' using errcode = '22023';
+    raise exception 'NK: Karar onayli ya da reddedildi olmalı' using errcode = '22023';
   end if;
   if karar = 'reddedildi' and sebep is null then
-    raise exception 'Reddederken neden yazılmalı' using errcode = '22023';
+    raise exception 'NK: Reddederken neden yazılmalı' using errcode = '22023';
   end if;
   update public.notlar
      set durum = karar, onaylayan = (select auth.uid()), onay_zamani = now(),

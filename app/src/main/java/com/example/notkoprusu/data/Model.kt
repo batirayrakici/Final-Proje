@@ -32,7 +32,12 @@ data class Not(
     /** Hafta 5: paylaşanın yazdığı kısa not metni; "PDF'e aktar" çıktısında yer alır */
     val aciklama: String? = null,
     /** Hafta 5: sunucu PDF'ten aranabilir metin çıkarabildi mi? (taranmış PDF'te false) */
-    @SerialName("icerik_var") val icerikVar: Boolean = false
+    @SerialName("icerik_var") val icerikVar: Boolean = false,
+    /** Sürüm 9: yayın durumu (NotDurumu) ve reddedildiyse nedeni */
+    val durum: String = NotDurumu.ONAYLI,
+    @SerialName("red_nedeni") val redNedeni: String? = null,
+    /** Sürüm 9: yalnızca onay listesinde dolu gelir */
+    val sikayetler: List<String> = emptyList()
 )
 
 /**
@@ -48,7 +53,9 @@ data class PaylasIstegi(
     @SerialName("harf_notu") val harfNotu: String,
     val baslik: String,
     @SerialName("hedef_alt_donem") val hedefAltDonem: String,
-    val aciklama: String? = null
+    val aciklama: String?,
+    /** Sürüm 9: doğruluk beyanı ve kullanım koşulları kabul edilmeden sunucu notu almaz */
+    @SerialName("kosul_kabul") val kosulKabul: Boolean
 )
 
 /** Hafta 6: transkript_durumu() sonucu. zorunlu: sunucu doğrulanmamış kullanıcıya paylaşımı kapattı mı; izinli: muaf hesap */

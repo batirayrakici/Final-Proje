@@ -83,3 +83,11 @@ fun OnizlemeHesap() = Cerceve {
     HesapEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, eposta = "ornek@ogr.okul.edu.tr"), PaddingValues(0.dp),
         {}, { _, _, _, _ -> }, {}, {}, {}, {})
 }
+
+@Preview(name = "9 Not onayi", showBackground = true, widthDp = 360, heightDp = 1000)
+@Composable
+fun OnizlemeOnay() = Cerceve {
+    OnayEkrani(UiDurum(girisYapildi = true, kullanici = ornekKullanici, onayYetkisi = true,
+        onayListesi = ornekNotlar.map { it.copy(durum = "bekliyor", sikayetler = if (it.id == "2") listOf("hoca_yanlis: Örnek şikâyet") else emptyList()) }),
+        PaddingValues(0.dp), {}, { _, _, _ -> }, {}, {})
+}

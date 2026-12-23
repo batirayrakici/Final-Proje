@@ -54,7 +54,7 @@ val HataKenar: Color @Composable get() = LocalPalet.current.hataKenar
 val HataYazi: Color @Composable get() = LocalPalet.current.hataYazi
 val Kirmizi: Color @Composable get() = LocalPalet.current.kirmizi
 
-enum class Ekran { NOTLAR, PAYLAS, BENIM, TRANSKRIPT, HESAP }
+enum class Ekran { NOTLAR, PAYLAS, BENIM, TRANSKRIPT, HESAP, ONAY }
 
 class MainActivity : ComponentActivity() {
     private val vm: NotViewModel by viewModels()
@@ -99,7 +99,8 @@ class MainActivity : ComponentActivity() {
                     } else when (ekran) {
                         Ekran.NOTLAR -> NotlarEkrani(durum, pad,
                             paylas = { ekran = Ekran.PAYLAS }, benim = { ekran = Ekran.BENIM }, hesap = { ekran = Ekran.HESAP },
-                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar)
+                            yenile = vm::yenile, pdfAc = vm::pdfAc, icerikAra = vm::icerikAra, aktar = vm::pdfeAktar,
+                            sikayet = { n, sebep, aciklama -> vm.sikayetEt(n, sebep, aciklama) })
                         Ekran.PAYLAS -> PaylasEkrani(durum, pad,
                             gonder = { not, pdf -> vm.paylas(not, pdf) { ekran = Ekran.NOTLAR } }, geri = { ekran = Ekran.NOTLAR },
                             transkriptAc = { transkriptDonus = Ekran.PAYLAS; ekran = Ekran.TRANSKRIPT })
@@ -115,7 +116,11 @@ class MainActivity : ComponentActivity() {
                             temaDegistir = {
                                 tema = if (koyu) "acik" else "koyu"
                                 ayarlar.edit().putString("tema", tema).apply()
-                            })
+                            },
+                            onayAc = { ekran = Ekran.ONAY })
+                        Ekran.ONAY -> OnayEkrani(durum, pad, pdfAc = vm::pdfAc,
+                            karar = { n, onayla, neden -> vm.notKarar(n, onayla, neden) },
+                            yenile = { vm.yenile() }, geri = { ekran = Ekran.HESAP })
                         Ekran.BENIM -> BenimNotlarimEkrani(durum, pad, sil = vm::sil, geri = { ekran = Ekran.NOTLAR }, pdfAc = vm::pdfAc,
                             aktar = vm::pdfeAktar)
                     }

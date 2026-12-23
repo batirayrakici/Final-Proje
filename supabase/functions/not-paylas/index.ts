@@ -119,6 +119,11 @@ Deno.serve(async (req) => {
     return yanit({ hata: mesaj }, durum);
   };
 
+  // Sürüm 9: her paylaşımda kullanım koşulları ve doğruluk beyanı kabul edilir (eski sürümler bu alanı göndermez)
+  if (govde.kosul_kabul !== true) {
+    return await reddet("Paylaşmak için kullanım koşullarını kabul etmelisin. Uygulamayı Play Store'dan güncelle.", 400);
+  }
+
   // 2) Künye
   const kh = kunyeHatasi(govde);
   if (kh) return await reddet(kh);
@@ -196,6 +201,7 @@ Deno.serve(async (req) => {
     aciklama: typeof govde.aciklama === "string" && govde.aciklama.trim() ? govde.aciklama.trim() : null,
     icerik: metin || null,
     dosya_ozeti: ozet,
+    kosul_zamani: new Date().toISOString(),
     durum: "bekliyor", // onaylayan bakmadan kimseye görünmez
   }).select(SECILEN).single();
 

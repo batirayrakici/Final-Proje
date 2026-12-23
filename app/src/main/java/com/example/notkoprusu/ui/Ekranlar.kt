@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -38,15 +40,18 @@ import androidx.compose.ui.unit.sp
 import com.example.notkoprusu.*
 import com.example.notkoprusu.R
 import com.example.notkoprusu.data.Alinti
+import com.example.notkoprusu.data.Baglantilar
 import com.example.notkoprusu.data.Dogrulama
 import com.example.notkoprusu.data.EpostaKurallari
 import com.example.notkoprusu.data.TestHesabi
 import com.example.notkoprusu.data.HesapKurallari
 import com.example.notkoprusu.data.PdfAktarim
 import com.example.notkoprusu.data.NotArama
+import com.example.notkoprusu.data.NotDurumu
 import com.example.notkoprusu.data.PdfDosya
 import com.example.notkoprusu.data.PdfKurallari
 import com.example.notkoprusu.data.PdfSonuc
+import com.example.notkoprusu.data.SikayetKurallari
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -186,6 +191,10 @@ fun GirisEkrani(
             if (yeniHesap) kayit(eposta, sifre, bolum, altDonem) else giris(eposta, sifre)
         }
         Text("Notlar yalnızca aynı bölümün ilgili alt dönemine açılır.", color = Gri, fontSize = 14.sp)
+        if (yeniHesap) {
+            Text("Kayıt olarak kullanım koşullarını kabul edersin.", color = Gri, fontSize = 14.sp)
+            KuralBaglantilari()
+        }
         TextButton(onClick = { yeniHesap = !yeniHesap }) {
             Text(if (yeniHesap) "Hesabım var" else "Hesap oluştur", color = Lacivert)
         }
@@ -196,8 +205,13 @@ fun GirisEkrani(
 fun NotlarEkrani(
     durum: UiDurum, pad: PaddingValues, paylas: () -> Unit, benim: () -> Unit, hesap: () -> Unit,
     yenile: () -> Unit = {}, pdfAc: (Not) -> Unit = {},
-    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> }
+    icerikAra: (String) -> Unit = {}, aktar: (Not, Uri) -> Unit = { _, _ -> },
+    sikayet: (Not, String, String) -> Unit = { _, _, _ -> }
 ) {
+    var sikayetNotu by remember { mutableStateOf<Not?>(null) }
+    sikayetNotu?.let { n ->
+        SikayetPenceresi(n, kapat = { sikayetNotu = null }) { sebep, aciklama -> sikayetNotu = null; sikayet(n, sebep, aciklama) }
+    }
     // Çekirdek özellik 2: arama + dönem + harf notu filtresi (rememberSaveable: döndürünce kaybolmaz)
     var arama by rememberSaveable { mutableStateOf("") }
     var secilenDonem by rememberSaveable { mutableStateOf<String?>(null) }
@@ -292,7 +306,8 @@ fun NotlarEkrani(
                 } else items(liste, key = { it.id }) { n ->
                     Box(Modifier.padding(horizontal = 16.dp)) {
                         NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc,
-                            alinti = sunucuEslesen[n.id], aktar = aktar)
+                            alinti = sunucuEslesen[n.id], aktar = aktar,
+                            sikayet = if (durum.benimNotlarim.any { it.id == n.id }) null else ({ sikayetNotu = n }))
                     }
                 }
             }
@@ -329,7 +344,8 @@ private fun Rozet(yazi: String) {
 @Composable
 private fun NotKarti(
     n: Not, aciliyor: Boolean = false, pdfAc: ((Not) -> Unit)? = null,
-    alinti: String? = null, aktar: ((Not, Uri) -> Unit)? = null, sil: (() -> Unit)? = null
+    alinti: String? = null, aktar: ((Not, Uri) -> Unit)? = null,
+    durumGoster: Boolean = false, sikayet: (() -> Unit)? = null, sil: (() -> Unit)? = null
 ) {
     // Hafta 5 / hoca isteği 3: notu PDF olarak dışa aktarma; kullanıcı kaydedeceği yeri seçer
     val aktarici = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
@@ -362,6 +378,11 @@ private fun NotKarti(
                     Text("PDF içinde aranabilir metin yok", color = Gri, fontSize = 12.sp)
                 if (!n.aciklama.isNullOrBlank())
                     Text(n.aciklama, color = Lacivert, fontSize = 13.sp, maxLines = 3)
+                // Sürüm 9: paylaşan kendi notunun onay durumunu ve varsa ret nedenini görür
+                if (durumGoster) Text(
+                    NotDurumu.metin(n.durum, n.redNedeni), fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    color = when (n.durum) { NotDurumu.ONAYLI -> Yesil; NotDurumu.REDDEDILDI -> Kirmizi; else -> Lacivert }
+                )
                 FlowRow {
                     // Kısıt: PDF'i olan notta indirip görüntüleme
                     if (n.dosyaYolu != null && pdfAc != null) TextButton(onClick = { pdfAc(n) }, enabled = !aciliyor) {
@@ -370,6 +391,7 @@ private fun NotKarti(
                     if (aktar != null) TextButton(onClick = { aktarici.launch(PdfAktarim.dosyaAdi(n)) }) {
                         Text("PDF'e aktar", color = Baglanti, fontWeight = FontWeight.Bold)
                     }
+                    if (sikayet != null) TextButton(onClick = sikayet) { Text("Şikâyet et", color = Gri) }
                     if (sil != null) TextButton(onClick = sil) { Text("Sil", color = Kirmizi) }
                 }
             }
@@ -395,6 +417,7 @@ fun PaylasEkrani(
     var harf by rememberSaveable { mutableStateOf("") }
     var baslik by rememberSaveable { mutableStateOf("") }
     var hedef by rememberSaveable { mutableStateOf("") }
+    var beyan by rememberSaveable { mutableStateOf(false) }   // Sürüm 9: doğruluk beyanı ve kullanım koşulları
     var aciklama by rememberSaveable { mutableStateOf("") }   // Hafta 5: isteğe bağlı not metni
     // Kısıt: seçilen PDF (döndürmede kaybolmasın diye Uri metin olarak saklanır)
     var pdfUri by rememberSaveable { mutableStateOf<String?>(null) }
@@ -475,14 +498,20 @@ fun PaylasEkrani(
                 supportingText = { Text("${aciklama.length} / ${Dogrulama.MAX_ACIKLAMA}", color = Gri) }
             )
         }
-        AnaButon(if (durum.yukleniyor) "Yükleniyor…" else "Paylaş",
-            !durum.yukleniyor && !inceleniyor && hedef.isNotEmpty() && gecerli != null && (!dogrulandi || secili != null)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(beyan, { beyan = it })
+            Text("Bu notu ben hazırladım; ders, hoca ve dönem bilgisi doğru. Kullanım koşullarını kabul ediyorum.",
+                color = Lacivert, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        }
+        KuralBaglantilari()
+        AnaButon(if (durum.yukleniyor) "Yükleniyor…" else "Onaya gönder",
+            beyan && !durum.yukleniyor && !inceleniyor && hedef.isNotEmpty() && gecerli != null && (!dogrulandi || secili != null)) {
             gonder(Not(dersAdi = (secili?.dersAdi ?: ders).trim(), hocaAdi = hoca.trim(), donem = donem.trim(),
                 harfNotu = secili?.harfNotu ?: harf,
                 baslik = baslik.trim(), sayfaSayisi = gecerli?.sayfa ?: 0, hedefAltDonem = hedef,
                 aciklama = aciklama.trim().ifEmpty { null }), pdfUri?.let(Uri::parse))
         }
-        Text("* işaretli alanlar zorunludur. Sayfa sayısı PDF'ten okunur ve sunucuda yeniden denetlenir. PDF yalnızca aynı bölümün seçtiğin alt dönemine açılır.",
+        Text("Notun hemen yayınlanmaz: hoca bilgisi ve PDF kontrol edildikten sonra görünür. * işaretli alanlar zorunludur. Sayfa sayısı PDF'ten okunur ve sunucuda yeniden denetlenir. PDF yalnızca aynı bölümün seçtiğin alt dönemine açılır.",
             color = Gri, fontSize = 13.sp)
     }
 }
@@ -555,7 +584,7 @@ fun HesapEkrani(
     durum: UiDurum, pad: PaddingValues,
     altDonemDegistir: (String) -> Unit, sifreDegistir: (String, String, String, () -> Unit) -> Unit,
     hesapSil: (String) -> Unit, transkriptAc: () -> Unit, cikis: () -> Unit, geri: () -> Unit,
-    koyuMu: Boolean = false, temaDegistir: () -> Unit = {}
+    koyuMu: Boolean = false, temaDegistir: () -> Unit = {}, onayAc: () -> Unit = {}
 ) {
     val k = durum.kullanici
     var yeniDonem by rememberSaveable { mutableStateOf("") }
@@ -570,6 +599,13 @@ fun HesapEkrani(
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
         Text("Hesabım", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+
+        // Sürüm 9: yalnızca onaylayanlara görünür
+        if (durum.onayYetkisi) Kutu("Not onayı") {
+            Text(if (durum.onayListesi.isEmpty()) "Bekleyen not yok." else "${durum.onayListesi.size} not kontrolünü bekliyor.",
+                color = Gri, fontSize = 15.sp)
+            AnaButon("Notları incele", true, onayAc)
+        }
 
         Kutu("Bilgilerim") {
             BilgiSatiri("E-posta", durum.eposta)
@@ -613,6 +649,8 @@ fun HesapEkrani(
                 sifreDegistir(mevcutSifre, yeniSifre, tekrarSifre) { mevcutSifre = ""; yeniSifre = ""; tekrarSifre = "" }
             }
         }
+
+        Kutu("Kurallar ve gizlilik") { KuralBaglantilari() }
 
         OutlinedButton(onClick = cikis, shape = Sekil, border = BorderStroke(1.dp, Lacivert),
             modifier = Modifier.fillMaxWidth().height(52.dp)) {
@@ -662,9 +700,152 @@ fun BenimNotlarimEkrani(
         if (durum.benimNotlarim.isEmpty()) Text("Henüz not paylaşmadın.", color = Gri, modifier = Modifier.padding(top = 16.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
             items(durum.benimNotlarim, key = { it.id }) { n ->
-                NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc, aktar = aktar) { sil(n) }
+                NotKarti(n, aciliyor = durum.pdfAciliyor == n.id, pdfAc = pdfAc, aktar = aktar, durumGoster = true) { sil(n) }
             }
         }
+    }
+}
+
+/** Sürüm 9: kullanım koşulları ve gizlilik politikası tarayıcıda açılır */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KuralBaglantilari() {
+    val tarayici = LocalUriHandler.current
+    // Tarayıcısı olmayan cihazda openUri istisna fırlatır; uygulama çökmesin
+    fun ac(adres: String) { try { tarayici.openUri(adres) } catch (_: Exception) { } }
+    FlowRow {
+        TextButton(onClick = { ac(Baglantilar.KOSULLAR) }) { Text("Kullanım koşulları", color = Baglanti) }
+        TextButton(onClick = { ac(Baglantilar.GIZLILIK) }) { Text("Gizlilik politikası", color = Baglanti) }
+    }
+}
+
+/** Sürüm 9: içerik ya da paylaşan şikâyeti. 3 farklı kişi şikâyet ederse not kendiliğinden yayından kalkar. */
+@Composable
+private fun SikayetPenceresi(n: Not, kapat: () -> Unit, gonder: (String, String) -> Unit) {
+    var sebep by remember { mutableStateOf("") }
+    var aciklama by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = kapat,
+        title = { Text("Neyi şikâyet ediyorsun?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(n.baslik, fontWeight = FontWeight.Bold)
+                SikayetKurallari.SEBEPLER.forEach { (kod, ad) ->
+                    Row(Modifier.fillMaxWidth().clickable { sebep = kod }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = sebep == kod, onClick = { sebep = kod })
+                        Text(ad, fontSize = 15.sp)
+                    }
+                }
+                OutlinedTextField(aciklama, { aciklama = it.take(SikayetKurallari.MAX_ACIKLAMA) }, shape = Sekil, colors = alanRenkleri(),
+                    placeholder = { Text("Açıklama (isteğe bağlı)", color = Gri) }, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                Text("Kim olduğun paylaşana gösterilmez.", color = Gri, fontSize = 13.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { gonder(sebep, aciklama) }, enabled = sebep.isNotEmpty()) {
+                Text("Gönder", color = if (sebep.isNotEmpty()) Lacivert else Gri, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = kapat) { Text("Vazgeç", color = Lacivert) } }
+    )
+}
+
+/**
+ * Sürüm 9: onaylama ekranı. Yalnızca "onaylayanlar" tablosundaki hesaplar görür; yetkiyi sunucu denetler.
+ * Onaylamadan önce iki kontrol işaretlenir, reddederken neden yazılır.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OnayEkrani(
+    durum: UiDurum, pad: PaddingValues, pdfAc: (Not) -> Unit, karar: (Not, Boolean, String) -> Unit,
+    yenile: () -> Unit, geri: () -> Unit
+) {
+    var onaylanan by remember { mutableStateOf<Not?>(null) }
+    var reddedilen by remember { mutableStateOf<Not?>(null) }
+    Column(Modifier.fillMaxSize().background(Zemin).padding(pad).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = geri) { Text("← Geri", color = Lacivert) }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = yenile, enabled = !durum.listeYukleniyor) { Text("Yenile", color = Lacivert) }
+        }
+        Text("Not onayı", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Lacivert)
+        Text("Emin olmadığın notu onaylama. Kendi notların burada görünmez.", color = Gri, fontSize = 14.sp)
+        if (durum.onayListesi.isEmpty()) Text("Bekleyen not yok.", color = Gri, modifier = Modifier.padding(top = 16.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
+            items(durum.onayListesi, key = { it.id }) { n ->
+                Kutu(n.baslik) {
+                    if (n.sikayetler.isNotEmpty()) Text(
+                        "Şikâyet (${n.sikayetler.size}):\n" + n.sikayetler.joinToString("\n") { "• " + SikayetKurallari.okunur(it) },
+                        color = Kirmizi, fontSize = 14.sp)
+                    BilgiSatiri("Ders", n.dersAdi)
+                    BilgiSatiri("Hoca (paylaşan yazdı)", n.hocaAdi)
+                    BilgiSatiri("Dönem (paylaşan yazdı)", NotArama.normalDonem(n.donem))
+                    BilgiSatiri("Harf notu", n.harfNotu + if (n.harfNotuBeyan) " (beyan, kanıtsız)" else " (transkriptten)")
+                    BilgiSatiri("Kime görünecek", "${n.bolumId}, ${n.hedefAltDonem}")
+                    if (!n.aciklama.isNullOrBlank()) BilgiSatiri("Açıklama", n.aciklama)
+                    FlowRow {
+                        if (n.dosyaYolu != null) TextButton(onClick = { pdfAc(n) }, enabled = durum.pdfAciliyor != n.id) {
+                            Text(if (durum.pdfAciliyor == n.id) "PDF indiriliyor…" else "PDF'i aç", color = Baglanti, fontWeight = FontWeight.Bold)
+                        } else Text("PDF yok", color = Kirmizi, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
+                        TextButton(onClick = { onaylanan = n }, enabled = !durum.yukleniyor) {
+                            Text("Onayla", color = Yesil, fontWeight = FontWeight.Bold)
+                        }
+                        TextButton(onClick = { reddedilen = n }, enabled = !durum.yukleniyor) {
+                            Text("Reddet", color = Kirmizi, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    onaylanan?.let { n ->
+        var hocaTamam by remember(n.id) { mutableStateOf(false) }
+        var pdfTamam by remember(n.id) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { onaylanan = null },
+            title = { Text("Yayınlansın mı?") },
+            text = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(hocaTamam, { hocaTamam = it })
+                        Text("Ders programına baktım: ${n.dersAdi} dersini ${NotArama.normalDonem(n.donem)} döneminde ${n.hocaAdi} vermiş.",
+                            fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(pdfTamam, { pdfTamam = it })
+                        Text("PDF'i açtım: bu derse ait bir öğrenci notu.", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onaylanan = null; karar(n, true, "") }, enabled = hocaTamam && pdfTamam) {
+                    Text("Yayınla", color = if (hocaTamam && pdfTamam) Yesil else Gri, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { onaylanan = null }) { Text("Vazgeç", color = Lacivert) } }
+        )
+    }
+
+    reddedilen?.let { n ->
+        var neden by remember(n.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { reddedilen = null },
+            title = { Text("Neden reddediyorsun?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Paylaşan bu nedeni görür.", color = Gri, fontSize = 14.sp)
+                    OutlinedTextField(neden, { neden = it.take(300) }, shape = Sekil, colors = alanRenkleri(), maxLines = 4,
+                        placeholder = { Text("Örn. Bu dersi o dönem başka hoca vermiş", color = Gri) }, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { reddedilen = null; karar(n, false, neden) }, enabled = neden.isNotBlank()) {
+                    Text("Reddet", color = if (neden.isNotBlank()) Kirmizi else Gri, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { reddedilen = null }) { Text("Vazgeç", color = Lacivert) } }
+        )
     }
 }
 

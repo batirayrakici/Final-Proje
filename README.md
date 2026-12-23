@@ -63,6 +63,9 @@ Kotlin + Jetpack Compose → `NotViewModel` → `NotRepository` → Supabase (Au
    9. `migrations/20261220_hafta6_transkript_dogrulama.sql`
    10. `migrations/20261220_hafta6_harf_notu_dogrulanabilir.sql`
    11. `migrations/20261220_hafta6_profil_alt_donem_guncelleme.sql`
+   12. `migrations/20261223_v9_onay_sistemi.sql` (sürüm 9)
+   13. `migrations/20261223_v9_sikayet.sql` (sürüm 9)
+   14. Not onaylayacak hesabı ekle: `insert into public.onaylayanlar (kullanici_id, bolum_id) values ('<kullanıcı id>', null);`
 3. Üç sunucu fonksiyonunu yükle (JWT doğrulaması açık kalmalı):
    ```
    supabase functions deploy not-paylas
@@ -77,7 +80,7 @@ Kotlin + Jetpack Compose → `NotViewModel` → `NotRepository` → Supabase (Au
    ```
 6. Android Studio'da **Run**.
 
-**Testler:** `./gradlew testDebugUnitTest` (42 birim testi) ve `node --experimental-strip-types --test supabase/functions/transkript-dogrula/test/ayristir.test.mts` (9 test, Node 22+).
+**Testler:** `./gradlew testDebugUnitTest` (49 birim testi) ve `node --experimental-strip-types --test supabase/functions/transkript-dogrula/test/ayristir.test.mts` (9 test, Node 22+). Onay ve şikâyet kuralları: `supabase/tests/calistir.sh` (34 senaryo, boş yerel Postgres).
 
 **İmzalı sürüm:** Build > Generate Signed App Bundle / APK > release. Mağaza için AAB, cihazda demo için APK. Keystore ve şifreler depoda yoktur.
 

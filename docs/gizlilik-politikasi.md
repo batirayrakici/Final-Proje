@@ -1,6 +1,6 @@
 # NotKöprüsü – Gizlilik Politikası
 
-Son güncelleme: 20 Aralık 2026
+Son güncelleme: 23 Aralık 2026
 
 NotKöprüsü, üniversite öğrencilerinin aldıkları dersin notlarını (PDF), dersi veren hocayı, dönemi ve kendi beyan ettikleri harf notunu aynı bölümün alt dönemindeki öğrencilerle paylaşmasını sağlayan bir mobil uygulamadır. Uygulama, Batıray Rakıcı tarafından bir üniversite dersi kapsamında geliştirilmiştir.
 
@@ -16,12 +16,14 @@ NotKöprüsü, üniversite öğrencilerinin aldıkları dersin notlarını (PDF)
 | Paylaşılan not bilgileri: ders adı, hoca adı, dönem, beyan edilen harf notu, başlık, sayfa sayısı | Notun künyesini göstermek | Not paylaşırken |
 | Not dosyası (PDF, en çok 10 MB) | Notun kendisini paylaşmak | Not paylaşırken |
 | Transkript doğrulaması: transkriptinizdeki ders adları ve harf notları, okul adı ve tek yönlü bir özet (aşağıya bakın) | Paylaşılan notların gerçekten o dersi almış öğrencilerden geldiğini denetlemek | Not paylaşmak için (açık rızayla) |
+| Şikâyet: seçtiğiniz neden ve isteğe bağlı açıklama (sürüm 0.9.0'dan itibaren) | Yanlış ya da uygunsuz içeriği incelemek | Yalnızca şikâyet ederseniz |
 
 Uygulama konum, rehber, fotoğraf galerisi, mikrofon, kamera veya cihaz kimliği **toplamaz**. Reklam ve analiz (analytics) araçları **kullanılmaz**.
 
 ## 2. Verilerin kullanımı ve kimlerin görebildiği
 
 - Paylaşılan notlar ve PDF dosyaları **yalnızca aynı bölümde ve notun hedeflendiği alt dönemdeki** kullanıcılara gösterilir. Bu sınır sunucu tarafında satır düzeyi güvenlik (RLS) kurallarıyla uygulanır.
+- **Sürüm 0.9.0'dan itibaren** notlar yayınlanmadan önce yetkili bir kişi tarafından kontrol edilir. Bu kişi notun künyesini ve PDF'ini görür; uygulamada paylaşanın adı ya da e-postası gösterilmez. Şikâyet edenin kimliği ne paylaşana ne de uygulamadaki onay ekranında gösterilir.
 - Notlar paylaşan kişinin adı gösterilmeden (anonim) listelenir. E-posta adresiniz diğer kullanıcılara gösterilmez.
 - Transkriptini doğrulayan öğrencinin notları, harf notunun transkriptten geldiğini gösteren "✓ transkript" rozeti taşır. Doğrulamayan öğrencilerin harf notu kendi beyanıdır ve "(beyan)" olarak gösterilir.
 - Veriler satılmaz, reklam amacıyla kullanılmaz ve üçüncü kişilerle paylaşılmaz.
