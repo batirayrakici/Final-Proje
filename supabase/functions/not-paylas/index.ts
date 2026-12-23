@@ -29,7 +29,7 @@ const ALT_DONEMLER = ["1. sınıf Güz", "1. sınıf Bahar", "2. sınıf Güz", 
 const DONEM_DESENI = /^(19|20)\d{2}\s+(güz|bahar|yaz)$/i;
 const YOL_DESENI = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.pdf$/;
 const SECILEN = "id, owner_id, bolum_id, ders_adi, hoca_adi, donem, harf_notu, harf_notu_beyan, baslik, " +
-  "sayfa_sayisi, hedef_alt_donem, anonim, olusturma_zamani, dosya_yolu, aciklama, icerik_var";
+  "sayfa_sayisi, hedef_alt_donem, anonim, olusturma_zamani, dosya_yolu, aciklama, icerik_var, durum";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -152,6 +152,13 @@ Deno.serve(async (req) => {
   const imza = new TextDecoder().decode(baytlar.subarray(0, 5));
   if (imza !== "%PDF-") return await reddet("Dosya PDF değil (sunucu denetimi)");
 
+  // Sürüm 9: aynı dosya ikinci kez paylaşılamaz (başkasının notunu indirip kendi notu gibi yüklemek).
+  // Özet, PDF okuyucuya verilmeden önce alınır; okuyucu bayt dizisini devralabilir.
+  const ozet = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", baytlar)))
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  const { data: ayni } = await admin.from("notlar").select("id").eq("dosya_ozeti", ozet).neq("durum", "reddedildi").limit(1);
+  if (ayni && ayni.length > 0) return await reddet("Bu PDF daha önce paylaşılmış. Kendi hazırladığın notu yükle.", 409);
+
   let sayfa = 0;
   let metin = "";
   try {
@@ -188,8 +195,11 @@ Deno.serve(async (req) => {
     dosya_yolu: yol,
     aciklama: typeof govde.aciklama === "string" && govde.aciklama.trim() ? govde.aciklama.trim() : null,
     icerik: metin || null,
+    dosya_ozeti: ozet,
+    durum: "bekliyor", // onaylayan bakmadan kimseye görünmez
   }).select(SECILEN).single();
 
+  if (ye?.code === "23505") return await reddet("Bu PDF daha önce paylaşılmış. Kendi hazırladığın notu yükle.", 409);
   if (ye || !not) return await reddet("Not kaydedilemedi", 500);
   return yanit(not, 201);
 });

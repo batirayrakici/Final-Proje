@@ -121,3 +121,13 @@ export function okulUyumlu(eposta: string, universite: string): boolean {
   const e = okulEtiketi(eposta);
   return !!e && katla(universite).includes(e);
 }
+
+/**
+ * Sürüm 9: başkasının transkripti kullanılamasın. E-postanın "@" öncesinde öğrenci numarası (6-12 haneli sayı)
+ * varsa belgedeki numarayla aynı olmalı. İsimle başlayan e-postada numara olmadığı için karşılaştırılamaz: "bilinmiyor".
+ */
+export function numaraUyumu(eposta: string, ogrenciNo: string): "uyumlu" | "farkli" | "bilinmiyor" {
+  const numaralar = (eposta.split("@")[0] ?? "").match(/\d+/g)?.filter((n) => n.length >= 6 && n.length <= 12) ?? [];
+  if (numaralar.length === 0) return "bilinmiyor";
+  return numaralar.includes(ogrenciNo) ? "uyumlu" : "farkli";
+}

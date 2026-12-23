@@ -2,7 +2,7 @@
 
 Üniversite öğrencisinin, bir dersi daha önce almış üst sınıfın notuna **doğru ders, doğru hoca ve harf notuyla** ulaştığı Android uygulaması.
 
-**Sürüm:** 0.8.0 (versionCode 8) · Google Play kapalı test (Alpha), 20.12.2026 · **Kod donması:** 20.12.2026 (sonrasında yalnızca hata düzeltme)
+**Sürüm:** 0.8.0 (versionCode 8) · Google Play kapalı test (Alpha), 20.12.2026 · **Kod donması:** 20.12.2026 (sonrasında yalnızca hata düzeltme; 23.12'de Play kurallarına uyum ve yayın öncesi onay için sürüm 9 hazırlığına açıldı, henüz canlıda değil)
 
 ## Problem
 Üst sınıf notları WhatsApp ve ortak klasörlerde karışık durur. Hangi dosyanın hangi derse, hangi hocaya ve hangi döneme ait olduğu yazılmaz. Alt sınıf, dersi yüksek notla veren kişinin özetini ararken ya bulamaz ya da yanlış hocanın notunu çalışır.
@@ -77,7 +77,7 @@ Kotlin + Jetpack Compose → `NotViewModel` → `NotRepository` → Supabase (Au
    ```
 6. Android Studio'da **Run**.
 
-**Testler:** `./gradlew testDebugUnitTest` (42 birim testi) ve `node --experimental-strip-types --test supabase/functions/transkript-dogrula/test/ayristir.test.mts` (8 test, Node 22+).
+**Testler:** `./gradlew testDebugUnitTest` (42 birim testi) ve `node --experimental-strip-types --test supabase/functions/transkript-dogrula/test/ayristir.test.mts` (9 test, Node 22+).
 
 **İmzalı sürüm:** Build > Generate Signed App Bundle / APK > release. Mağaza için AAB, cihazda demo için APK. Keystore ve şifreler depoda yoktur.
 

@@ -11,7 +11,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { getDocumentProxy } from "npm:unpdf@0.12.1";
-import { ayristir, gorunenAd, okulUyumlu, type Sayfa } from "./ayristir.ts";
+import { ayristir, gorunenAd, numaraUyumu, okulUyumlu, type Sayfa } from "./ayristir.ts";
 
 const MAX_BAYT = 2 * 1024 * 1024;
 const MAX_SAYFA = 10;
@@ -101,6 +101,9 @@ Deno.serve(async (req) => {
   }
   if (!okulUyumlu(eposta, belge.universite)) {
     return yanit({ hata: "Belgedeki üniversite, kayıt olduğun okul e-postasıyla uyuşmuyor" }, 422);
+  }
+  if (numaraUyumu(eposta, belge.ogrenciNo) === "farkli") {
+    return yanit({ hata: "Belgedeki öğrenci numarası okul e-postandaki numarayla aynı değil. Kendi transkriptini yükle." }, 422);
   }
 
   const admin = createClient(url, servis, { auth: { persistSession: false } });

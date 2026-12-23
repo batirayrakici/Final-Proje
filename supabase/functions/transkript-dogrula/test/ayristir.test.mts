@@ -3,7 +3,7 @@
 // (sol sütun x≈12..280, sağ sütun x≈307..575, sayfa genişliği 595) uydurma kimlik ve derslerle yeniden kurar.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ayristir, dersAnahtar, gorunenAd, okulUyumlu, type Oge, type Sayfa } from "../ayristir.ts";
+import { ayristir, dersAnahtar, gorunenAd, numaraUyumu, okulUyumlu, type Oge, type Sayfa } from "../ayristir.ts";
 
 const SOL = { kod: 12, ad: 63, akts: 222, kredi: 245, not: 258, harf: 280 };
 const SAG = { kod: 307, ad: 358, akts: 517, kredi: 540, not: 553, harf: 575 };
@@ -76,4 +76,12 @@ test("ders adı anahtarı SEÇ önekini ve büyük/küçük harf farkını yok s
   assert.equal(dersAnahtar("SEÇ : Akademik İngilizce I"), dersAnahtar("Akademik İngilizce I"));
   assert.equal(gorunenAd("SEÇ : AKADEMİK İNGİLİZCE I"), "Akademik İngilizce I");
   assert.equal(gorunenAd("BİLGİSAYAR AĞLARI VE VERİ İLETİŞİMİ"), "Bilgisayar Ağları ve Veri İletişimi");
+});
+
+test("başkasının transkripti: e-postadaki numara belgedekiyle aynı olmalı", () => {
+  assert.equal(numaraUyumu("100200300@ogr.alparslan.edu.tr", "100200300"), "uyumlu");
+  assert.equal(numaraUyumu("o100200300@alparslan.edu.tr", "100200300"), "uyumlu");
+  assert.equal(numaraUyumu("100200301@alparslan.edu.tr", "100200300"), "farkli");
+  assert.equal(numaraUyumu("ad.soyad@alparslan.edu.tr", "100200300"), "bilinmiyor");
+  assert.equal(numaraUyumu("ad.soyad12@alparslan.edu.tr", "100200300"), "bilinmiyor");
 });
