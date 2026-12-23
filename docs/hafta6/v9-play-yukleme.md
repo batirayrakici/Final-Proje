@@ -6,10 +6,14 @@
 - [x] Emülatörde denendi: uygulama açılışı, "Onaya gönder", "Onay bekliyor" durumu, PDF açma, kullanım koşulları bağlantısı
 - [x] İmzalı AAB: `teslim/NotKoprusu-0.9.0-v9.aab`
 
-## Göndermeden önce
-- [ ] Onay ekranı onaylayan hesapla denendi (onayla ve reddet)
-- [ ] "2. sınıf Güz" için en az 1-2 gerçek, onaylı not var (inceleyici boş ekran görmesin)
-- [ ] "Oturum açma bilgileri" talimatı aşağıdaki metinle güncellendi
+- [x] Onay ekranı onaylayan hesapla emülatörde denendi: reddetme (sebep zorunlu), onaylama, şikâyet, şikâyetin kapanması
+- [x] "Oturum açma bilgileri" talimatı aşağıdaki metinle güncellendi
+- [x] AAB Play'e yüklendi ve incelemeye gönderildi (23.12.2026, 20:47). Play'in iki uyarısı engel değil: kod gösterme dosyası ve yerel hata ayıklama sembolleri yok
+
+## Açık kalanlar
+- [ ] Google incelemesi sonuçlanmadı
+- [ ] Sürüm 9 gerçek telefonda denenmedi (yalnız emülatör)
+- [ ] "2. sınıf Güz" listesinde yalnız örnek rehber notu var; onaylanmış gerçek ders notu yok
 
 ## Sürüm notu
 ```

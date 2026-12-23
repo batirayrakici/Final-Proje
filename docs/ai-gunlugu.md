@@ -44,6 +44,14 @@ Haftalık raporlardaki AI günlüğü satırlarının tek yerde toplanmış hâl
 | 6 | Play | Sürüm 8'i (0.8.0) kapalı teste hazırla | AAB, sürüm notu, inceleme hesabı talimatı | AAB'yi kendim yükledim, inceleme hesabının şifresini kendim yazdım, incelemeye kendim gönderdim; 20.12.2026 22:47'de yayına girdi | Son imzalı sürüm testçilerde olmalı |
 | 6 | Hata: eski belgeler | Final paketi için README ve diyagramı denetle | Diyagram hâlâ Firebase + Room gösteriyordu; `veri-modeli.md`, kodda hiç olmayan bir Room katmanından söz ediyordu | İkisi de koda göre yeniden yazdırıldı; veritabanı kurulum sırası boş bir Postgres'te çalıştırıldı | Belge kodla çelişirse savunmada yanlış bilgi veririm |
 
+### Hafta 6 raporundan sonra: sürüm 9
+
+| Hafta | Aşama | AI'a verilen görev | AI çıktısı | Benim yaptığım | Neden? |
+|---|---|---|---|---|---|
+| 6+ | Onay sistemi | Hoca adı ve harf notunun doğru olmasını sağla | Yayın öncesi onay, transkriptte öğrenci numarası eşleşmesi, aynı PDF engeli (sunucu kuralları ve ekranlar) | Notları bir süre kendim onaylamaya karar verdim; onaylayan hesabıma kendim giriş yaptım. Emülatör denemelerini AI bu hesapla yaptı | Yanlış hoca ya da harf notu uygulamanın amacını bozar |
+| 6+ | Şikâyet ve koşullar | Play'in kullanıcı içeriği kurallarına uy | "Şikâyet et" penceresi, kullanım koşulları, paylaşırken beyan kutusu | Kapsamı onayladım; emülatörde bir deneme şikâyeti onay listesine düştü ve kapatıldı | Play, içerik ve kullanıcı şikâyeti istiyor |
+| 6+ | Play | Sürüm 9'u (0.9.0) kapalı teste hazırla | AAB, sürüm notu, inceleyici talimatı | AAB'yi kendim yükledim, 23.12.2026'da incelemeye kendim gönderdim | Eski sürüm yeni paylaşım kuralıyla not gönderemiyor |
+
 ## AI'ın yanlış / zayıf çıktıları
 - Hafta 2, rakip araştırması: sonuçlarda App Store ve mağaza dışı sayfalar vardı; VayeApp ve Binotat'ın Google Play karşılığı doğrulanamadı, tabloya alınmadı.
 - Hafta 3, eksik import (commit `3b0dc49`): `rememberSaveable` kullanıldı ama import yazılmadı, 34 derleme hatası.

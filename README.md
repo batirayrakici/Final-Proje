@@ -2,7 +2,7 @@
 
 Üniversite öğrencisinin, bir dersi daha önce almış üst sınıfın notuna **doğru ders, doğru hoca ve harf notuyla** ulaştığı Android uygulaması.
 
-**Sürüm:** 0.8.0 (versionCode 8) · Google Play kapalı test (Alpha), 20.12.2026 · **Kod donması:** 20.12.2026 (sonrasında yalnızca hata düzeltme; 23.12'de Play kurallarına uyum ve yayın öncesi onay için sürüm 9 hazırlığına açıldı, henüz canlıda değil)
+**Sürüm:** 0.8.0 (versionCode 8) · Google Play kapalı test (Alpha), 20.12.2026 · **Kod donması:** 20.12.2026 (sonrasında yalnızca hata düzeltme; 23.12'de Play kurallarına uyum ve yayın öncesi onay için sürüm 9 hazırlığına açıldı, 23.12.2026'da incelemeye gönderildi, henüz yayında değil)
 
 ## Problem
 Üst sınıf notları WhatsApp ve ortak klasörlerde karışık durur. Hangi dosyanın hangi derse, hangi hocaya ve hangi döneme ait olduğu yazılmaz. Alt sınıf, dersi yüksek notla veren kişinin özetini ararken ya bulamaz ya da yanlış hocanın notunu çalışır.
