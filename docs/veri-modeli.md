@@ -1,16 +1,16 @@
 # Veri modeli
 
-| Koleksiyon / tablo | Alanlar | Kim erişir |
+| Tablo / alan | Sütunlar | Kim erişir |
 |---|---|---|
-| profiller (Postgres) | id (auth uid), bolum_id, alt_donem | Yalnızca kendisi (RLS) |
-| notlar | id, owner_id, bolum_id, ders_adi, hoca_adi, donem, harf_notu, harf_notu_beyan=true, baslik, sayfa_sayisi (1-30), hedef_alt_donem, anonim, olusturma_zamani | Okuma: sahibi veya aynı bölüm + hedef alt dönem; ekleme/silme: sahibi; güncelleme kapalı |
-| Storage (Hafta 4): notlar-pdf bucket | PDF dosyaları | Notun okunma kuralıyla aynı |
-| Room (kısıta göre): CachedNote, DraftNote | son bakılan notlar, yarım paylaşım taslağı | Yalnızca cihazda |
+| `profiller` | `id` (auth uid), `bolum_id`, `alt_donem` | Yalnızca kendisi (RLS) |
+| `notlar` | `id`, `owner_id`, `bolum_id`, `ders_adi`, `hoca_adi`, `donem`, `harf_notu`, `harf_notu_beyan`, `baslik`, `sayfa_sayisi` (1-30), `hedef_alt_donem`, `anonim`, `aciklama`, `dosya_yolu`, `icerik` (PDF metni), `icerik_var`, `arama` (tam metin dizini), `olusturma_zamani` | Okuma: sahibi veya aynı bölüm + hedef alt dönem; ekleme: yalnızca `not-paylas` fonksiyonu; silme: sahibi; güncelleme kapalı |
+| Storage: `not-dosyalari` (herkese kapalı) | `<kullanıcı id>/<dosya id>.pdf`, yalnız PDF, en çok 10 MB | Notun okunma kuralıyla aynı |
+| `izinli_epostalar` | `eposta` | İstemciye kapalı; `.edu.tr` dışı izinli hesaplar |
 
-Paylaşan adı `notlar` satırında tutulmaz; `owner_id` yalnızca silme yetkisi içindir.
+Paylaşan adı `notlar` satırında tutulmaz; `owner_id` silme yetkisi ve "Paylaşımlarım" içindir. Cihazda veritabanı yoktur.
 
 ## Mimari seçimi: Supabase (Hafta 3'te Firebase'den geçildi)
-Hafta 2'de Firebase seçilmişti. Hafta 3'te ücretli plan/kart gereksinimi (özellikle PDF depolama) nedeniyle Supabase'e geçildi: giriş, Postgres veritabanı, satır düzeyi güvenlik (RLS) ve depolama ücretsiz planda var. Kendi REST sunucusu 6 haftaya sığmaz; yalnızca yerel Room kullanıcılar arası paylaşımı çözmez, offline/taslak için yerel katman olarak kalır.
+Hafta 2'de Firebase seçilmişti. Hafta 3'te ücretli plan/kart gereksinimi (özellikle PDF depolama) nedeniyle Supabase'e geçildi: giriş, Postgres veritabanı, satır düzeyi güvenlik (RLS) ve depolama ücretsiz planda var. Kendi REST sunucusu 6 haftaya sığmaz; yalnızca yerel Room kullanıcılar arası paylaşımı çözmez. Hafta 2'de düşünülen Room önbelleği uygulanmadı.
 
 ## Hafta 6: transkript doğrulaması
 

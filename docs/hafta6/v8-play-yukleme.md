@@ -1,11 +1,13 @@
 # v8 (0.8.0, versionCode 8) Play yükleme listesi
 
+Durum: 20.12.2026 22:47'de kapalı testte (Alpha) kullanıma sunuldu.
+
 ## Yüklemeden önce
-- [ ] Android Studio: Run ile uygulama açılıyor, birim testler yeşil (`Hafta6Test` dahil).
-- [ ] Hesabım > alt dönem değiştirme, yanlış şifreyle şifre değiştirme denendi.
-- [ ] Hesabımı sil, bir deneme hesabında denendi (sunucu fonksiyonu `hesap-sil`, Play zorunluluğu).
-- [ ] Release AAB: Build > Generate Signed App Bundle. `TestHesabi` yalnızca debug'da çalışır; release'te `BuildConfig.DEBUG` false.
-- [ ] Sürüm kodu 8, adı 0.8.0 (önceki yükleme 7).
+- [x] Uygulama emülatörde açılıyor; 42 birim testi geçiyor (`Hafta6Test` dahil).
+- [x] Hesabım > alt dönem değiştirme, yanlış şifreyle şifre değiştirme denendi.
+- [x] Hesabımı sil, bir deneme hesabında denendi (sunucu fonksiyonu `hesap-sil`, Play zorunluluğu).
+- [x] Release AAB: Build > Generate Signed App Bundle. `TestHesabi` yalnızca debug'da çalışır; release'te `BuildConfig.DEBUG` false.
+- [x] Sürüm kodu 8, adı 0.8.0 (önceki yükleme 7).
 
 ## Sürüm notu (tr-TR, 500 karakter sınırı)
 ```
@@ -24,5 +26,5 @@ Yenilikler: Hesabım ekranı (alt dönem, şifre değiştirme, hesabı silme), k
 
 ## Yayından sonra (sırayla)
 1. Testçiler v8'e geçsin ve transkriptlerini doğrulasın.
-2. `update public.sunucu_ayarlari set deger='true' where anahtar='transkript_zorunlu';`
+2. `update public.sunucu_ayarlari set deger='true' where anahtar='transkript_zorunlu';` (yapıldı, 20.12.2026)
 3. `izinli_epostalar` içindeki test adreslerini temizle.

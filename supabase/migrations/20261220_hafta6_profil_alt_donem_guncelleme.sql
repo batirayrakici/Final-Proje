@@ -3,6 +3,7 @@
 revoke update on public.profiller from anon, authenticated;
 grant update (alt_donem) on public.profiller to authenticated;
 
+drop policy if exists "profil alt donem guncelleme" on public.profiller;  -- schema.sql de aynı kuralı içerir
 create policy "profil alt donem guncelleme" on public.profiller
   for update to authenticated
   using ((select auth.uid()) = id)

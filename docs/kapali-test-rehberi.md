@@ -51,7 +51,9 @@ Neler yapabilirsin?
 Gizlilik ve güvenlik
 • Notlar yalnızca senin bölümündeki ve notun hedeflendiği alt dönemdeki öğrencilere görünür; bu kural sunucuda uygulanır.
 • Notlar paylaşan kişinin adı olmadan listelenir.
-• Harf notu, paylaşan öğrencinin kendi beyanıdır.
+• Kayıt yalnızca üniversite (.edu.tr) e-postasıyla yapılır ve e-postana gelen kodla doğrulanır.
+• Not paylaşmak için transkriptini bir kez doğrularsın; ders ve harf notu transkriptinden okunur, dosyan saklanmaz. "beyan" yazan eski notlarda harf notu paylaşanın kendi beyanıdır.
+• Hesabını ve tüm verilerini uygulama içinden silebilirsin.
 • Reklam ve analiz aracı yoktur.
 
 NotKöprüsü bir üniversite dersi kapsamında geliştirilmiştir. Görüş ve hata bildirimi için: batirayr@gmail.com

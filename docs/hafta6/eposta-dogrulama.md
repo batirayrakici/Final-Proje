@@ -13,8 +13,8 @@ kodda bu sorun olmaz, Site URL ya da yönlendirme ayarı da gerekmez.
 - Özel SMTP açık: smtp.gmail.com:465, gönderen "NotKöprüsü". Parola panelde şifreli saklanır, depoda yoktur.
 - "Confirm signup" şablonu kodlu şablonla değiştirildi (kayıt sonrası panelde yeniden yüklenip doğrulandı).
 - "Confirm email" açık. Mevcut 11 hesabın hepsi zaten doğrulanmıştı, etkilenmedi.
-- Henüz denenmedi: gerçek bir e-posta kutusuyla uçtan uca kayıt > kod > giriş.
-- Henüz yok: Google Play inceleme hesabı ve hoca hesabı (`izinli_epostalar` boş).
+- Denendi (20.12.2026): gerçek bir Gmail kutusuyla kayıt > kod > giriş çalıştı. `.edu.tr` kutusuna teslim henüz denenmedi.
+- Google Play inceleme hesabı açıldı ve `izinli_epostalar` listesinde. Hoca hesabı henüz yok.
 - Geri alma: Authentication > Sign In / Providers > Confirm email kapatılır.
 
 ## Supabase paneli (yalnızca hesap sahibi yapar)
@@ -47,4 +47,3 @@ Konu: `NotKöprüsü doğrulama kodun: {{ .Token }}`
 ## Bilinen sınırlar
 - Üniversite e-postası gelmezse gereksiz klasörüne düşmüş olabilir; kullanıcıya ekranda bu söylenir.
 - Aynı adresle tekrar "Kayıt ol" da doğrulanmamış hesaba yeni kod gönderir.
-- Resmi test için emülatörde gerçek bir e-posta kutusuna ihtiyaç var.
