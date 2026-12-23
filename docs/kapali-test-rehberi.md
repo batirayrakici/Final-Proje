@@ -37,7 +37,7 @@ Bölümünün bir üst dönemindeki öğrencilerden ders notu, hoca ve dönem bi
 
 **Tam açıklama** (≤ 4000):
 ```
-NotKöprüsü, aynı bölümde okuyan öğrencilerin ders notlarını bir alt döneme aktarmasını sağlar. Bir dersi bitiren öğrenci, notunun PDF dosyasını; dersin adını, hocasını, dönemini ve aldığı harf notunu yazarak paylaşır. Dersi sonraki dönem alacak öğrenciler de "bu hocanın bu dersinde hangi not işe yaradı?" sorusunun cevabını bulur.
+NotKöprüsü, aynı bölümde okuyan öğrencilerin ders notlarını bir alt döneme aktarmasını sağlar. Bir dersi bitiren öğrenci, notunun PDF dosyasını dersin hocası ve dönemiyle birlikte paylaşır; ders adı ve harf notu transkriptinden gelir. Dersi sonraki dönem alacak öğrenciler de "bu hocanın bu dersinde hangi not işe yaradı?" sorusunun cevabını bulur.
 
 Neler yapabilirsin?
 • Ders notunu PDF olarak paylaş (en çok 10 MB ve 30 sayfa); istersen kısa bir açıklama ekle
