@@ -8,10 +8,10 @@ Sorular Google'ın [yardım sayfasından](https://support.google.com/googleplay/
 **Testçi bulmak ne kadar kolaydı?** Seçenekli soru; kendi deneyimine göre seç.
 
 **Testçiler uygulamayı nasıl kullandı?**
-> 12 testçi üniversiteden arkadaşlarım. Play istatistiğine göre (son 28 gün, 20.12.2026) uygulama 16 cihaza yüklendi, 13 cihazda açıldı. Kayıt, giriş, not listeleme, arama ve PDF açma kullanıldı. Testçilerin çoğu not okudu, az sayıda kişi not paylaştı.
+> 12 testçi arkadaşlarımdan oluşuyor. Play istatistiğine göre (son 28 gün, 20.12.2026) uygulama 16 cihaza yüklendi, 13 cihazda açıldı. Toplam 12 hesap açıldı, bunlardan 2'si not paylaştı. Gerçek bir telefonda arama, filtre ve PDF açma denendi.
 
 **Kullanım gerçek kullanıcılardan beklediğine benziyor mu?**
-> Büyük ölçüde. Gerçek kullanımda da çoğu öğrencinin not arayıp okumasını, daha azının paylaşmasını bekliyoruz. Fark: test sınav haftası dışında yapıldı; sınavdan önce arama ve indirmenin artmasını bekliyoruz.
+> Büyük ölçüde. Gerçek kullanımda da çoğu öğrencinin not arayıp okumasını, daha azının paylaşmasını bekliyoruz. Fark: testte az sayıda not vardı; gerçek kullanımda, özellikle sınavdan önce, arama ve indirmenin daha çok olmasını bekliyoruz.
 
 **Geri bildirim ve nasıl toplandı?**
 > WhatsApp üzerinden yazılı yorum ve ekran görüntüsü. Bir testçi açık renklerin gözünü yorduğunu söyledi ve gece modu istedi; dönem filtresini yararlı buldu. Gönderdiği görüntüde durum çubuğu simgelerinin okunmadığını gördük.
