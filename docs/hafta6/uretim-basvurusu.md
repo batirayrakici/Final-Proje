@@ -1,6 +1,6 @@
 # Üretim erişimi başvurusu: cevap taslağı
 
-**Durum:** Başvuru 26.12.2026 17:10'da yapıldı (hesap sahibi gönderdi), Google inceliyor. Kanıt: [ekran görüntüsü](uretim-basvurusu-alindi-26-12-2026.jpg). Aşağıdaki metin 23.12 taslağıdır; formda bu taslaktan kısaltılan cevaplar (en çok 300 karakter) kullanıldı.
+**Durum:** Başvuru 26.12.2026 17:10'da yapıldı (hesap sahibi gönderdi), Google inceliyor. Kanıt: [ekran görüntüsü](uretim-basvurusu-alindi-26-12-2026.jpg). Aşağıdaki metin 23.12 taslağıdır; form cevapları 300 karakterle sınırlı olduğu için bu taslaktan kısaltılarak hazırlandı.
 
 Hazırlandı: 23.12.2026. Koşul: 12 testçi kesintisiz 14 gün (23.12'de 11. gün, 26.12 civarında doluyor).
 Sorular Google'ın [yardım sayfasından](https://support.google.com/googleplay/android-developer/answer/14151465) alındı; formdaki sözcükler farklı olabilir.
